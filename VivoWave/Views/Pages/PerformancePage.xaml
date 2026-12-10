@@ -1,0 +1,209 @@
+<Page x:Class="VivoWave.Views.Pages.PerformancePage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      Title="Desempenho">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,8,24">
+            <TextBlock x:Name="HeaderTitleText" Text="Desempenho &amp; Energia" FontSize="24" FontWeight="SemiBold"
+                       Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,0,0,4" />
+            <TextBlock x:Name="HeaderSubtitleText"
+                       Text="Configure como o notebook se comporta na tomada e na bateria."
+                       TextWrapping="Wrap"
+                       FontSize="13" Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="0,0,0,16" />
+
+            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,12">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid VerticalAlignment="Center" Margin="0,0,12,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Background="#260EA5E9" CornerRadius="8" Width="34" Height="34" Margin="0,0,12,0">
+                            <ui:SymbolIcon Symbol="ArrowSync24" Foreground="#38BDF8" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="Alternância Automática Tomada ↔ Bateria" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                            <TextBlock Text="Aplica automaticamente os perfis abaixo ao conectar ou desconectar o carregador."
+                                       TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" />
+                        </StackPanel>
+                    </Grid>
+                    <ui:ToggleSwitch x:Name="AutoAcDcToggle" Grid.Column="1" VerticalAlignment="Center" Click="AutoAcDcToggle_Click" />
+                </Grid>
+            </Border>
+
+            <Border x:Name="UnhidePowerCfgCard" Style="{StaticResource VivoCardBorder}" Margin="0,0,0,12" Visibility="Collapsed">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,12,0">
+                        <TextBlock Text="Desocultar opções avançadas nas Opções de Energia do Windows" FontWeight="SemiBold"
+                                   TextWrapping="Wrap" Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                        <TextBlock Text="Executa powercfg -ATTRIB_HIDE para expor PERFBOOSTMODE e PROCFREQMAX no Painel de Controle."
+                                   TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" />
+                    </StackPanel>
+                    <ui:Button Grid.Column="1" Content="Desocultar" VerticalAlignment="Center" Click="UnhidePowerCfg_Click" />
+                </Grid>
+            </Border>
+
+            <!-- Card: Modo de Placa de Vídeo (GPU Eco / Padrão / Otimizado / MUX) -->
+            <Border x:Name="GpuModeCard" Style="{StaticResource VivoCardBorder}" Margin="0,0,0,12" Visibility="Collapsed">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10" LastChildFill="True">
+                        <StackPanel Orientation="Horizontal">
+                            <Border Background="#268B5CF6" CornerRadius="8" Width="34" Height="34" Margin="0,0,12,0">
+                                <ui:SymbolIcon Symbol="Desktop24" Foreground="#A78BFA" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="GpuModeTitleText" Text="Modo da Placa de Vídeo (GPU)" FontSize="16" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                                <TextBlock x:Name="GpuModeDescText" Text="Alterne entre economia máxima (iGPU), uso híbrido ou modo Otimizado na tomada/bateria."
+                                           FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </StackPanel>
+                    </DockPanel>
+                    <StackPanel x:Name="GpuButtonsPanel" Orientation="Horizontal">
+                        <ui:Button x:Name="BtnGpuEco" Content="Eco (Integrada)" Tag="Eco" Margin="0,0,8,0" Click="GpuMode_Click" />
+                        <ui:Button x:Name="BtnGpuStandard" Content="Padrão (iGPU + dGPU)" Tag="Standard" Margin="0,0,8,0" Click="GpuMode_Click" />
+                        <ui:Button x:Name="BtnGpuOptimized" Content="Otimizado (Eco na bateria)" Tag="Optimized" Margin="0,0,8,0" Click="GpuMode_Click" />
+                        <ui:Button x:Name="BtnGpuUltimate" Content="Ultimate (MUX Direto)" Tag="Ultimate" Click="GpuMode_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Perfil na Tomada (AC) -->
+            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,12">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                        <Border Background="#2638BDF8" CornerRadius="8" Width="32" Height="32" Margin="0,0,10,0">
+                            <ui:SymbolIcon Symbol="PlugConnected24" Foreground="#38BDF8" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="Perfil na Tomada" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                    </StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="290" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock x:Name="AcAcpiLabel" Grid.Row="0" Grid.Column="0" Text="Modo da Ventoinha:" VerticalAlignment="Center" Margin="0,6,12,6" />
+                        <ComboBox x:Name="AcAcpiCombo" Grid.Row="0" Grid.Column="1" Margin="0,4">
+                            <ComboBoxItem Content="Equilibrado" Tag="0" />
+                            <ComboBoxItem Content="Silencioso" Tag="1" />
+                            <ComboBoxItem Content="Desempenho" Tag="2" />
+                        </ComboBox>
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Modo de Energia do Windows:" VerticalAlignment="Center" Margin="0,6,12,6" />
+                        <ComboBox x:Name="AcOverlayCombo" Grid.Row="1" Grid.Column="1" Margin="0,4">
+                            <ComboBoxItem Content="Melhor Eficiência" Tag="961cc777-2547-4f9d-8174-7d86181b8a7a" />
+                            <ComboBoxItem Content="Equilibrado" Tag="00000000-0000-0000-0000-000000000000" />
+                            <ComboBoxItem Content="Melhor Desempenho" Tag="ded574b5-45a0-4f42-8737-46345c09c238" />
+                        </ComboBox>
+
+                        <TextBlock x:Name="AcBoostLabel" Grid.Row="2" Grid.Column="0" Text="Turbo do Processador:" VerticalAlignment="Center" Margin="0,6,12,6" />
+                        <ComboBox x:Name="AcBoostCombo" Grid.Row="2" Grid.Column="1" Margin="0,4">
+                            <ComboBoxItem Content="Desativado (Mais Frio)" Tag="0" />
+                            <ComboBoxItem Content="Habilitado" Tag="1" />
+                            <ComboBoxItem Content="Máximo (Agressivo)" Tag="2" />
+                            <ComboBoxItem Content="Equilibrado (Eficiente)" Tag="3" />
+                            <ComboBoxItem Content="Eficiente Rápido" Tag="4" />
+                        </ComboBox>
+
+                        <TextBlock x:Name="AcFreqLabel" Grid.Row="3" Grid.Column="0" Text="Limite de Velocidade (MHz, 0 = máximo):" VerticalAlignment="Center" Margin="0,6,12,6" />
+                        <ui:TextBox x:Name="AcFreqBox" Grid.Row="3" Grid.Column="1" Margin="0,4" Text="0" />
+
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Desempenho Mínimo (%):" VerticalAlignment="Center" Margin="0,6,12,6" />
+                        <ui:TextBox x:Name="AcMinPctBox" Grid.Row="4" Grid.Column="1" Margin="0,4" Text="5" />
+                    </Grid>
+                    <ui:Button Content="Aplicar Perfil na Tomada" Appearance="Primary" Margin="0,12,0,0" Click="ApplyAc_Click" />
+                </StackPanel>
+            </Border>
+
+            <!-- Perfil na Bateria (DC) -->
+            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,12">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                        <Border Background="#2622C55E" CornerRadius="8" Width="32" Height="32" Margin="0,0,10,0">
+                            <ui:SymbolIcon Symbol="BatteryCharge24" Foreground="#4ADE80" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="Perfil na Bateria" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                    </StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="290" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock x:Name="DcAcpiLabel" Grid.Row="0" Grid.Column="0" Text="Modo da Ventoinha:" VerticalAlignment="Center" Margin="0,6,12,6" />
+                        <ComboBox x:Name="DcAcpiCombo" Grid.Row="0" Grid.Column="1" Margin="0,4">
+                            <ComboBoxItem Content="Equilibrado" Tag="0" />
+                            <ComboBoxItem Content="Silencioso" Tag="1" />
+                            <ComboBoxItem Content="Desempenho" Tag="2" />
+                        </ComboBox>
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Modo de Energia do Windows:" VerticalAlignment="Center" Margin="0,6,12,6" />
+                        <ComboBox x:Name="DcOverlayCombo" Grid.Row="1" Grid.Column="1" Margin="0,4">
+                            <ComboBoxItem Content="Melhor Eficiência" Tag="961cc777-2547-4f9d-8174-7d86181b8a7a" />
+                            <ComboBoxItem Content="Equilibrado" Tag="00000000-0000-0000-0000-000000000000" />
+                            <ComboBoxItem Content="Melhor Desempenho" Tag="ded574b5-45a0-4f42-8737-46345c09c238" />
+                        </ComboBox>
+
+                        <TextBlock x:Name="DcBoostLabel" Grid.Row="2" Grid.Column="0" Text="Turbo do Processador:" VerticalAlignment="Center" Margin="0,6,12,6" />
+                        <ComboBox x:Name="DcBoostCombo" Grid.Row="2" Grid.Column="1" Margin="0,4">
+                            <ComboBoxItem Content="Desativado (Mais Frio)" Tag="0" />
+                            <ComboBoxItem Content="Habilitado" Tag="1" />
+                            <ComboBoxItem Content="Máximo (Agressivo)" Tag="2" />
+                            <ComboBoxItem Content="Equilibrado (Eficiente)" Tag="3" />
+                            <ComboBoxItem Content="Eficiente Rápido" Tag="4" />
+                        </ComboBox>
+
+                        <TextBlock x:Name="DcFreqLabel" Grid.Row="3" Grid.Column="0" Text="Limite de Velocidade (MHz, 0 = máximo):" VerticalAlignment="Center" Margin="0,6,12,6" />
+                        <ui:TextBox x:Name="DcFreqBox" Grid.Row="3" Grid.Column="1" Margin="0,4" Text="3500" />
+
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Desempenho Mínimo (%):" VerticalAlignment="Center" Margin="0,6,12,6" />
+                        <ui:TextBox x:Name="DcMinPctBox" Grid.Row="4" Grid.Column="1" Margin="0,4" Text="5" />
+                    </Grid>
+                    <ui:Button Content="Aplicar Perfil na Bateria" Appearance="Primary" Margin="0,12,0,0" Click="ApplyDc_Click" />
+                </StackPanel>
+            </Border>
+
+            <Border Background="{DynamicResource VivoInfoBgBrush}"
+                    BorderBrush="{DynamicResource VivoInfoBorderBrush}"
+                    BorderThickness="1" CornerRadius="10" Padding="14,11">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <ui:SymbolIcon Symbol="Info24" Foreground="#38BDF8" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="Quer trocar tudo em 1 clique ou ativar o ajuste automático por temperatura? Use a aba 'Processador' na barra superior."
+                               Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+
+            <TextBlock x:Name="StatusText" Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="2,10,0,0" TextWrapping="Wrap" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

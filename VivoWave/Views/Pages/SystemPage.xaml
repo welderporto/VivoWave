@@ -1,0 +1,329 @@
+<Page x:Class="VivoWave.Views.Pages.SystemPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      Title="Configurações">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,8,24">
+            <TextBlock x:Name="HeaderTitleText" Text="Configurações" FontSize="24" FontWeight="SemiBold"
+                       Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,0,0,4" />
+            <TextBlock x:Name="HeaderSubtitleText"
+                       Text="Aparência, alternância de controle com o MyASUS, inicialização com o Windows e opções avançadas."
+                       FontSize="13" Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="0,0,0,16" TextWrapping="Wrap" />
+
+            <!-- Tema do Aplicativo -->
+            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid VerticalAlignment="Center" Margin="0,0,12,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Background="#260EA5E9" CornerRadius="8" Width="34" Height="34" Margin="0,0,12,0">
+                            <ui:SymbolIcon Symbol="Color24" Foreground="#38BDF8" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="Tema e Aparência" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                            <TextBlock Text="Escolha entre seguir o tema do Windows, Modo Escuro ou Modo Claro."
+                                       TextWrapping="Wrap" Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" />
+                        </StackPanel>
+                    </Grid>
+                    <ComboBox x:Name="ThemeCombo" Grid.Column="1" Width="200" VerticalAlignment="Center" SelectionChanged="ThemeCombo_SelectionChanged">
+                        <ComboBoxItem Content="Automático (Windows)" Tag="System" />
+                        <ComboBoxItem Content="Escuro" Tag="Dark" />
+                        <ComboBoxItem Content="Claro" Tag="Light" />
+                    </ComboBox>
+                </Grid>
+            </Border>
+
+            <!-- Ícone Dinâmico na Bandeja do Relógio -->
+            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid VerticalAlignment="Center" Margin="0,0,12,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Background="#26F97316" CornerRadius="8" Width="34" Height="34" Margin="0,0,12,0">
+                            <ui:SymbolIcon Symbol="Temperature24" Foreground="#FB923C" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="Ícone Dinâmico na Bandeja do Relógio" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                            <TextBlock Text="Exiba o logotipo do VivoWave ou a leitura ao vivo de temperatura ou bateria perto do relógio."
+                                       TextWrapping="Wrap" Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" />
+                        </StackPanel>
+                    </Grid>
+                    <ComboBox x:Name="TrayIconCombo" Grid.Column="1" Width="220" VerticalAlignment="Center" SelectionChanged="TrayIconCombo_SelectionChanged">
+                        <ComboBoxItem Content="Logo do VivoWave" Tag="Logo" />
+                        <ComboBoxItem Content="Temperatura ao vivo (°C)" Tag="Temperature" />
+                        <ComboBoxItem Content="Porcentagem da bateria (%)" Tag="Battery" />
+                    </ComboBox>
+                </Grid>
+            </Border>
+
+            <!-- Modo Monitor Externo (Tampa Fechada) -->
+            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid VerticalAlignment="Center" Margin="0,0,12,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Background="#2638BDF8" CornerRadius="8" Width="34" Height="34" Margin="0,0,12,0" VerticalAlignment="Top">
+                            <ui:SymbolIcon Symbol="Desktop24" Foreground="#38BDF8" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="Modo Monitor Externo (Evitar desligamento com tampa fechada)" FontWeight="SemiBold"
+                                       TextWrapping="Wrap" Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                            <TextBlock Text="Impede que o notebook desligue ou entre em suspensão ociosa ao fechar a tampa conectado a um monitor externo na tomada. Restaura automaticamente ao desconectar o monitor."
+                                       Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" />
+                            <TextBlock x:Name="ExternalMonitorStatusText" Text="Status: aguardando leitura..."
+                                       Foreground="{DynamicResource VivoNavActiveTextBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Grid>
+                    <ui:ToggleSwitch x:Name="ExternalMonitorToggle" Grid.Column="1" VerticalAlignment="Center" Click="ExternalMonitorToggle_Click" />
+                </Grid>
+            </Border>
+
+            <!-- Preferência Visual: Códigos Técnicos -->
+            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="Mostrar códigos e detalhes técnicos" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                        <TextBlock Text="Quando ativado, exibe endereços de sensores, comandos internos, identificadores de processo e diagnóstico completo."
+                                   Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ui:ToggleSwitch x:Name="ShowTechToggle" Grid.Column="1" VerticalAlignment="Center" Click="ShowTechToggle_Click" />
+                </Grid>
+            </Border>
+
+            <!-- Reabrir Tela de Introdução -->
+            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="Tela de Introdução" FontWeight="SemiBold" Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                        <TextBlock Text="Abre novamente o guia inicial passo a passo de apresentação e preferências do VivoWave."
+                                   TextWrapping="Wrap" Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" />
+                    </StackPanel>
+                    <ui:Button Grid.Column="1" Content="Abrir guia inicial" Click="ReplayIntro_Click" />
+                </Grid>
+            </Border>
+
+            <!-- Privilégios -->
+            <Border x:Name="AdminAccessCard" Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock x:Name="AdminStatusText" Text="Nível de acesso: --" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                        <TextBlock Text="Ativar o Controle Completo e a inicialização automática com o Windows exigem permissão de Administrador."
+                                   TextWrapping="Wrap" Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" />
+                    </StackPanel>
+                    <ui:Button x:Name="ElevateBtn" Grid.Column="1" Content="Abrir como Administrador" Appearance="Primary" Click="Elevate_Click" />
+                </Grid>
+            </Border>
+
+            <!-- Controle Completo vs MyASUS -->
+            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock x:Name="ExclusiveTitleText" Text="Controle Completo" FontSize="16" FontWeight="SemiBold"
+                               Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,0,0,6" />
+                    <TextBlock x:Name="ExclusiveDescText" TextWrapping="Wrap" Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="0,0,0,10"
+                               Text="Para controlar o modo da ventoinha e o limite da bateria em 80% sem que o MyASUS volte os ajustes, pause os serviços em segundo plano do MyASUS por aqui. Você pode reativar tudo em 1 clique quando quiser." />
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <ui:Button x:Name="PauseAsusBtn" Content="Ativar Controle Completo" Appearance="Primary" Margin="0,0,8,0" Click="PauseAsus_Click" />
+                        <ui:Button x:Name="RestoreAsusBtn" Content="Reativar MyASUS (Restaurar)" Margin="0,0,8,0" Click="RestoreAsus_Click" />
+                        <ui:Button x:Name="RefreshServicesBtn" Content="Atualizar" Click="RefreshServices_Click" />
+                    </StackPanel>
+
+                    <TextBlock x:Name="AsusSummaryText" Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" Margin="0,0,0,6" />
+
+                    <ListView x:Name="ServicesList" MaxHeight="220" Visibility="Collapsed">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="200" />
+                                        <ColumnDefinition Width="120" />
+                                        <ColumnDefinition Width="120" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Status}" Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding StartType}" Foreground="{DynamicResource VivoSecondaryTextBrush}" />
+                                    <TextBlock Grid.Column="3" Text="{Binding DisplayName}" Foreground="{DynamicResource VivoSecondaryTextBrush}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackPanel>
+            </Border>
+
+            <!-- Startup e Bandeja -->
+            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="Iniciar automaticamente com o Windows" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                        <TextBlock x:Name="AutoStartDescText" Text="Abre o aplicativo minimizado na bandeja do relógio ao ligar o computador."
+                                   TextWrapping="Wrap" Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" />
+                    </StackPanel>
+                    <ui:ToggleSwitch x:Name="AutoStartToggle" Grid.Column="1" VerticalAlignment="Center" Click="AutoStartToggle_Click" />
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="Minimizar para bandeja ao fechar janela" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                        <TextBlock Text="Mantém monitoramento, alertas térmicos e troca automática por jogo ativos."
+                                   TextWrapping="Wrap" Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" />
+                    </StackPanel>
+                    <ui:ToggleSwitch x:Name="MinimizeTrayToggle" Grid.Column="1" VerticalAlignment="Center" Click="MinimizeTrayToggle_Click" />
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,12">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="Restaurar energia padrão do Windows" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                        <TextBlock x:Name="RestoreBaselineDescText"
+                                   Text="Reverte os ajustes de energia e hibernação para como estavam antes de abrir o aplicativo pela primeira vez."
+                                   Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ui:Button Grid.Column="1" Content="Restaurar Padrão" Click="RestoreBaseline_Click" />
+                </Grid>
+            </Border>
+
+            <!-- Exportar / Importar Configurações (JSON) -->
+            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock Text="Backup de Configurações (.json)" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                        <TextBlock Text="Salve e restaure perfis de energia, alertas e regras de jogos em 1 clique antes de formatar o Windows."
+                                   Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <ui:Button Content="Exportar (.json)" Margin="0,0,8,0" Click="ExportConfig_Click" />
+                        <ui:Button Content="Importar (.json)" Click="ImportConfig_Click" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Atalho para a Central de Atualizações -->
+            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock x:Name="CurrentVersionText" Text="Central de Atualizações (VivoWave 1.0.0 + BIOS/Drivers ASUS)" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                        <TextBlock Text="A verificação de versões do VivoWave e de BIOS/drivers oficiais da ASUS agora fica dedicada na aba Atualizações no topo da janela."
+                                   Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ui:Button Grid.Column="1" Content="Abrir Atualizações" Appearance="Primary" Click="OpenUpdatesTab_Click" />
+                </Grid>
+            </Border>
+
+            <!-- Termos de Uso, Privacidade e Diagnóstico -->
+            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,12">
+                <StackPanel>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                            <TextBlock Text="Termos de Uso, Privacidade e Diagnóstico" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                            <TextBlock x:Name="TermsStatusText" Text="Termos aceitos • Envio anônimo de logs de erro e telemetria ativo"
+                                       Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        </StackPanel>
+                        <ui:ToggleSwitch x:Name="CloudDiagnosticsToggle" Grid.Column="1" VerticalAlignment="Center" Click="CloudDiagnosticsToggle_Click" />
+                    </Grid>
+                    <WrapPanel>
+                        <ui:Button Content="Ler Termos e Privacidade" Margin="0,0,8,0" Click="OpenTerms_Click" />
+                        <ui:Button x:Name="TestSupabaseBtn" Content="Testar conexão" Click="TestSupabase_Click" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Diagnóstico ACPI Somente Leitura (somente visível no Modo Técnico) -->
+            <Border x:Name="AcpiDiagSection" Style="{StaticResource VivoCardBorder}" Visibility="Collapsed">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <TextBlock Text="Diagnóstico ACPI DSTS (100% Somente Leitura)" FontSize="16" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,0,12,0" VerticalAlignment="Center" />
+                        <ui:Button Content="Executar Sondagem DSTS" Click="RunAcpiDiag_Click" />
+                    </StackPanel>
+                    <ListView x:Name="AcpiDiagList" MaxHeight="260">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="95" />
+                                        <ColumnDefinition Width="230" />
+                                        <ColumnDefinition Width="80" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding DeviceId, StringFormat=0x{0:X8}}" FontFamily="Consolas" Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Supported}" FontWeight="SemiBold" Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                                    <TextBlock Grid.Column="3" Text="{Binding Interpretation}" Foreground="{DynamicResource VivoSecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackPanel>
+            </Border>
+
+            <TextBlock x:Name="StatusText" Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="2,10,0,0" TextWrapping="Wrap" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

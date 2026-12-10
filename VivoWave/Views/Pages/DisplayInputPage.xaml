@@ -1,0 +1,249 @@
+<Page x:Class="VivoWave.Views.Pages.DisplayInputPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      Title="Tela &amp; Teclas">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,8,24">
+            <TextBlock x:Name="HeaderTitleText" Text="Tela &amp; Teclado" FontSize="24" FontWeight="SemiBold"
+                       Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,0,0,4" />
+            <TextBlock x:Name="HeaderSubtitleText"
+                       Text="Perfis de cor da tela, trava das teclas F1–F12, luz de microfone mudo e atalho Fn+F12."
+                       FontSize="13" Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="0,0,0,16" TextWrapping="Wrap" />
+
+            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <Border Background="#268B5CF6" CornerRadius="8" Width="34" Height="34" Margin="0,0,12,0">
+                            <ui:SymbolIcon Symbol="Color24" Foreground="#A78BFA" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="SplendidTitleText" Text="Modo de Cor da Tela" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                            <TextBlock x:Name="IcmInfoText" Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <ui:Button Content="Normal" Margin="0,0,6,0" Click="SplendidNormal_Click" />
+                        <ui:Button Content="Vívido" Margin="0,0,6,0" Click="SplendidVivid_Click" />
+                        <ui:Button Content="Eye Care" Margin="0,0,6,0" Click="SplendidEyeCare_Click" />
+                        <ui:Button Content="Monocromático" Click="SplendidMono_Click" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Taxa de Atualização da Tela (Hz) -->
+            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10">
+                <StackPanel>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <Border Background="#2638BDF8" CornerRadius="8" Width="34" Height="34" Margin="0,0,12,0">
+                                <ui:SymbolIcon Symbol="Desktop24" Foreground="#38BDF8" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="RefreshTitleText" Text="Taxa de Atualização da Tela (Hz)" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                                <TextBlock x:Name="RefreshInfoText" Text="Detectando painel..."
+                                           Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </StackPanel>
+                        <ui:ToggleSwitch x:Name="AutoRefreshToggle" Grid.Column="1" Content="Automático" VerticalAlignment="Center" Click="AutoRefreshToggle_Click" />
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="165" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="125" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Na tomada:" VerticalAlignment="Center" Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="0,0,8,0" />
+                        <ComboBox x:Name="AcRefreshCombo" Grid.Column="1" SelectionChanged="RefreshRatesCombo_SelectionChanged" />
+                        <TextBlock Grid.Column="2" Text="Na bateria:" VerticalAlignment="Center" Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="16,0,8,0" />
+                        <ComboBox x:Name="DcRefreshCombo" Grid.Column="3" SelectionChanged="RefreshRatesCombo_SelectionChanged" />
+                        <ui:Button Grid.Column="5" Content="Aplicar agora" Click="ApplyRefreshNow_Click" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Escurecimento Sem Cintilação (Flicker-Free Dimming) -->
+            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8" LastChildFill="True">
+                        <ui:Button DockPanel.Dock="Right" Content="Restaurar 100%" Click="DimmingReset_Click" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <Border Background="#26F59E0B" CornerRadius="8" Width="34" Height="34" Margin="0,0,12,0">
+                                <ui:SymbolIcon Symbol="WeatherSunny24" Foreground="#F59E0B" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="DimmingTitleText" Text="Escurecimento Sem Cintilação (Flicker-Free)" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                                <TextBlock Text="Reduz o brilho por rampa gama suave sem alterar o PWM (ideal para painéis OLED à noite)."
+                                           Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </StackPanel>
+                    </DockPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="52" />
+                        </Grid.ColumnDefinitions>
+                        <Slider x:Name="DimmingSlider" Maximum="100" Minimum="50" Value="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                                VerticalAlignment="Center" ValueChanged="DimmingSlider_ValueChanged" />
+                        <TextBlock x:Name="DimmingPercentText" Grid.Column="1" Text="100%" FontWeight="SemiBold"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Overdrive do Painel (0x00050019) e Som de Inicialização (0x00130022) -->
+            <Border x:Name="PanelOverdriveCard" Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10" Visibility="Collapsed">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock x:Name="PanelOverdriveTitleText" Text="Overdrive do Painel (Tempo de Resposta)" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                        <TextBlock x:Name="PanelOverdriveDescText" Text="Reduz rastro em jogos (pode aumentar nitidez de movimento em painéis rápidos)."
+                                   Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ui:ToggleSwitch x:Name="PanelOverdriveToggle" Grid.Column="1" VerticalAlignment="Center" Click="PanelOverdriveToggle_Click" />
+                </Grid>
+            </Border>
+
+            <Border x:Name="BootSoundCard" Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10" Visibility="Collapsed">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock x:Name="BootSoundTitleText" Text="Som de Inicialização ASUS (Boot Sound)" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                        <TextBlock x:Name="BootSoundDescText" Text="Ativa ou silencia o som emitido pelo notebook ao ligar na tela da ASUS."
+                                   Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ui:ToggleSwitch x:Name="BootSoundToggle" Grid.Column="1" VerticalAlignment="Center" Click="BootSoundToggle_Click" />
+                </Grid>
+            </Border>
+
+            <!-- Brilho do Teclado Retroiluminado (0x00050021) -->
+            <Border x:Name="KbdBacklightCard" Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10" Visibility="Collapsed">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <Border Background="#26F59E0B" CornerRadius="8" Width="34" Height="34" Margin="0,0,12,0">
+                            <ui:SymbolIcon Symbol="Lightbulb24" Foreground="#F59E0B" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="KbdBacklightTitleText" Text="Brilho do Teclado Retroiluminado" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                            <TextBlock x:Name="KbdBacklightHintText" Text="Escolha o nível da luz de fundo do teclado."
+                                       Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel x:Name="KbdBacklightButtonsPanel" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <ui:Button x:Name="BtnKbd0" Content="Desligado" Tag="0" Margin="0,0,6,0" Click="KbdLevel_Click" />
+                        <ui:Button x:Name="BtnKbd1" Content="Baixo" Tag="1" Margin="0,0,6,0" Click="KbdLevel_Click" />
+                        <ui:Button x:Name="BtnKbd2" Content="Médio" Tag="2" Margin="0,0,6,0" Click="KbdLevel_Click" />
+                        <ui:Button x:Name="BtnKbd3" Content="Alto" Tag="3" Click="KbdLevel_Click" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <Border Background="#260EA5E9" CornerRadius="8" Width="34" Height="34" Margin="0,0,12,0">
+                            <ui:SymbolIcon Symbol="Keyboard24" Foreground="#38BDF8" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="FnLockTitleText" Text="Trava das Teclas F1–F12 (Fn-Lock)" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                            <TextBlock Text="Alterna se F1–F12 funcionam como teclas padrão ou atalhos de volume e brilho sem segurar Fn."
+                                       Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <ui:Button Content="Ativar" Appearance="Primary" Margin="0,0,6,0" Click="FnLockOn_Click" />
+                        <ui:Button Content="Desativar" Click="FnLockOff_Click" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <ui:CardExpander x:Name="FnPolarityExpander" Header="As teclas F1–F12 ficaram invertidas?" IsExpanded="False" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,8" Foreground="{DynamicResource VivoSecondaryTextBrush}"
+                               Text="Em alguns modelos ASUS, ativar/desativar o Fn-Lock funciona invertido. Se isso acontecer ao clicar em Ativar, marque a opção abaixo:" />
+                    <CheckBox x:Name="FnLockInvertedCheck" VerticalContentAlignment="Top"
+                              Checked="FnLockInverted_Changed" Unchecked="FnLockInverted_Changed">
+                        <TextBlock TextWrapping="Wrap" Text="Inverter comportamento do Fn-Lock" />
+                    </CheckBox>
+                </StackPanel>
+            </ui:CardExpander>
+
+            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid VerticalAlignment="Center" Margin="0,0,12,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Background="#26F97316" CornerRadius="8" Width="34" Height="34" Margin="0,0,12,0">
+                            <ui:SymbolIcon Symbol="MicOff24" Foreground="#FB923C" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock x:Name="MicLedTitleText" Text="Luz Indicadora de Microfone Mudo" FontWeight="SemiBold"
+                                       TextWrapping="Wrap" Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                            <TextBlock Text="Acende ou apaga a luz física da tecla de microfone."
+                                       TextWrapping="Wrap" Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" />
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <ui:Button Content="Acender" Margin="0,0,6,0" Click="MicLedOn_Click" />
+                        <ui:Button Content="Apagar" Click="MicLedOff_Click" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource VivoCardBorder}">
+                <StackPanel>
+                    <TextBlock x:Name="FnF12TitleText" Text="Atalho Fn+F12" FontSize="16" FontWeight="SemiBold"
+                               Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,0,0,10" />
+                    <ComboBox x:Name="FnF12ActionCombo" Margin="0,0,0,8">
+                        <ComboBoxItem Content="Abrir o VivoWave" Tag="OpenApp" />
+                        <ComboBoxItem Content="Trocar modo da ventoinha (Silencioso → Equilibrado → Desempenho)" Tag="CycleProfile" />
+                        <ComboBoxItem Content="Abrir um aplicativo personalizado" Tag="Custom" />
+                        <ComboBoxItem Content="Nenhuma ação" Tag="None" />
+                    </ComboBox>
+                    <ui:TextBox x:Name="FnF12CustomBox" PlaceholderText="Caminho do programa (se escolheu 'Abrir um aplicativo personalizado')" Margin="0,0,0,10" />
+                    <ui:Button Content="Salvar ação de Fn+F12" Appearance="Primary" Click="SaveFnF12_Click" />
+                </StackPanel>
+            </Border>
+
+            <TextBlock x:Name="StatusText" Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="2,10,0,0" TextWrapping="Wrap" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

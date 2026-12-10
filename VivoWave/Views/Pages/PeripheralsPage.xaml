@@ -1,0 +1,352 @@
+<Page x:Class="VivoWave.Views.Pages.PeripheralsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      Title="Periféricos">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,8,24">
+            <DockPanel Margin="0,0,0,12" LastChildFill="True">
+                <ui:Button DockPanel.Dock="Right" Content="Reescanear USB" Appearance="Primary"
+                           VerticalAlignment="Center" Click="Rescan_Click" />
+                <StackPanel>
+                    <TextBlock x:Name="HeaderTitleText" Text="Periféricos ASUS &amp; Iluminação Aura" FontSize="24" FontWeight="SemiBold"
+                               Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,0,0,4" />
+                    <TextBlock x:Name="HeaderSubtitleText"
+                               Text="Controle direto via USB HID (sem Armoury Crate) para mouses, teclados, headsets ROG/TUF e iluminação Aura do notebook."
+                               FontSize="13" Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Card: Aura RGB Interno do Notebook -->
+            <Border x:Name="LaptopAuraCard" Style="{StaticResource VivoCardBorder}" Margin="0,0,0,12" Visibility="Collapsed">
+                <StackPanel>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Background="#268B5CF6" CornerRadius="8" Width="34" Height="34" Margin="0,0,12,0">
+                            <ui:SymbolIcon Symbol="Lightbulb24" Foreground="#A78BFA" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock x:Name="LaptopAuraTitleText" Text="Iluminação Aura RGB do Teclado" FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                            <TextBlock x:Name="LaptopAuraHintText" Text="Ajuste o efeito e a cor RGB do teclado integrado via HID (0x5D)."
+                                       FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid x:Name="LaptopAuraControlsGrid">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="170" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="130" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="150" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Efeito:" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <ComboBox x:Name="LaptopAuraModeCombo" Grid.Column="1" SelectedIndex="0">
+                            <ComboBoxItem Content="Estático" Tag="0" />
+                            <ComboBoxItem Content="Respiração" Tag="1" />
+                            <ComboBoxItem Content="Ciclo de Cores" Tag="2" />
+                            <ComboBoxItem Content="Arco-íris" Tag="3" />
+                            <ComboBoxItem Content="Estrobo" Tag="10" />
+                        </ComboBox>
+                        <TextBlock Grid.Column="2" Text="Velocidade:" VerticalAlignment="Center" Margin="14,0,8,0" />
+                        <ComboBox x:Name="LaptopAuraSpeedCombo" Grid.Column="3" SelectedIndex="1">
+                            <ComboBoxItem Content="Lenta" Tag="0" />
+                            <ComboBoxItem Content="Normal" Tag="1" />
+                            <ComboBoxItem Content="Rápida" Tag="2" />
+                        </ComboBox>
+                        <TextBlock Grid.Column="4" Text="Cor:" VerticalAlignment="Center" Margin="14,0,8,0" />
+                        <ComboBox x:Name="LaptopAuraColorCombo" Grid.Column="5" SelectedIndex="0">
+                            <ComboBoxItem Content="Azul VivoWave" Tag="#0EA5E9" />
+                            <ComboBoxItem Content="Branco Puro" Tag="#FFFFFF" />
+                            <ComboBoxItem Content="Vermelho ROG" Tag="#EF4444" />
+                            <ComboBoxItem Content="Verde Esmeralda" Tag="#22C55E" />
+                            <ComboBoxItem Content="Roxo Aura" Tag="#A855F7" />
+                            <ComboBoxItem Content="Ciano" Tag="#06B6D4" />
+                            <ComboBoxItem Content="Âmbar" Tag="#F59E0B" />
+                        </ComboBox>
+                        <ui:Button x:Name="ApplyLaptopAuraBtn" Grid.Column="7" Content="Aplicar Aura" Appearance="Primary" Click="ApplyLaptopAura_Click" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Estado Vazio (sem periférico USB conectado) -->
+            <Border x:Name="EmptyPeripheralsCard" Style="{StaticResource VivoCardBorder}" Margin="0,0,0,12">
+                <StackPanel>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Background="#2638BDF8" CornerRadius="8" Width="38" Height="38" Margin="0,0,12,0" VerticalAlignment="Top">
+                            <ui:SymbolIcon Symbol="PlugConnected24" Foreground="#38BDF8" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="Nenhum periférico USB ASUS conectado no momento" FontSize="16" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                            <TextBlock Text="Conecte um mouse, teclado ou headset ASUS ROG/TUF (ou o receptor ROG OMNI) via USB/dongle e o VivoWave reconhecerá automaticamente bateria, DPI, polling rate, equalizador, ANC e RGB sem precisar do Armoury Crate."
+                                       FontSize="12.5" Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Background="{DynamicResource VivoInfoBgBrush}" BorderBrush="{DynamicResource VivoInfoBorderBrush}"
+                            BorderThickness="1" CornerRadius="8" Padding="12,10">
+                        <StackPanel>
+                            <TextBlock Text="Famílias suportadas nativamente:" FontWeight="SemiBold" Margin="0,0,0,4" />
+                            <TextBlock Text="• Mouses ROG / TUF (Harpe Ace, Gladius III, Keris, Chakram, Spatha X, Impact II/III, TUF M3/M4, ROG OMNI)"
+                                       FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" />
+                            <TextBlock Text="• Teclados ROG / TUF (Azoth, Strix Scope II, Falchion, Claymore II, Strix Flare II, receptor OMNI)"
+                                       FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                            <TextBlock Text="• Headsets ROG (Delta II, Delta S, Pelta, Fusion II, Cetra SpeedNova, Strix Go) com bateria, EQ 10 bandas, Sidetone e ANC"
+                                       FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- Card Dinâmico: Mouse ASUS -->
+            <Border x:Name="MouseCard" Style="{StaticResource VivoCardBorder}" Margin="0,0,0,12" Visibility="Collapsed">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10" LastChildFill="True">
+                        <Border DockPanel.Dock="Right" Background="#2622C55E" CornerRadius="12" Padding="10,4" VerticalAlignment="Center">
+                            <TextBlock x:Name="MouseBatteryBadge" Text="Bateria: --" FontWeight="SemiBold" Foreground="#4ADE80" FontSize="12" />
+                        </Border>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Background="#260EA5E9" CornerRadius="8" Width="34" Height="34" Margin="0,0,10,0">
+                                <ui:SymbolIcon Symbol="Cursor24" Foreground="#38BDF8" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="MouseNameText" Text="Mouse ASUS ROG" FontSize="16" FontWeight="SemiBold" />
+                                <TextBlock x:Name="MouseSubText" Text="Conectado via USB HID" FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="160" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Estágio DPI:" VerticalAlignment="Center" Margin="0,6" />
+                        <ComboBox x:Name="MouseDpiStageCombo" Grid.Row="0" Grid.Column="1" Margin="0,4,16,4" SelectedIndex="0">
+                            <ComboBoxItem Content="Perfil DPI 1" Tag="1" />
+                            <ComboBoxItem Content="Perfil DPI 2" Tag="2" />
+                            <ComboBoxItem Content="Perfil DPI 3" Tag="3" />
+                            <ComboBoxItem Content="Perfil DPI 4" Tag="4" />
+                        </ComboBox>
+
+                        <TextBlock Grid.Row="0" Grid.Column="2" Text="Valor DPI:" VerticalAlignment="Center" Margin="0,6" />
+                        <StackPanel Grid.Row="0" Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Slider x:Name="MouseDpiSlider" Minimum="200" Maximum="16000" TickFrequency="100" IsSnapToTickEnabled="True" Width="160" Value="800" ValueChanged="MouseDpiSlider_ValueChanged" />
+                            <TextBlock x:Name="MouseDpiValueText" Text="800" FontWeight="SemiBold" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Taxa de Polling:" VerticalAlignment="Center" Margin="0,6" />
+                        <ComboBox x:Name="MousePollingCombo" Grid.Row="1" Grid.Column="1" Margin="0,4,16,4" SelectedIndex="3">
+                            <ComboBoxItem Content="125 Hz" Tag="0" />
+                            <ComboBoxItem Content="250 Hz" Tag="1" />
+                            <ComboBoxItem Content="500 Hz" Tag="2" />
+                            <ComboBoxItem Content="1000 Hz" Tag="3" />
+                            <ComboBoxItem Content="2000 Hz" Tag="4" />
+                            <ComboBoxItem Content="4000 Hz" Tag="5" />
+                            <ComboBoxItem Content="8000 Hz" Tag="6" />
+                        </ComboBox>
+
+                        <TextBlock Grid.Row="1" Grid.Column="2" Text="Distância Lift-Off:" VerticalAlignment="Center" Margin="0,6" />
+                        <ComboBox x:Name="MouseLodCombo" Grid.Row="1" Grid.Column="3" Margin="0,4" SelectedIndex="0">
+                            <ComboBoxItem Content="Baixa" Tag="0" />
+                            <ComboBoxItem Content="Alta" Tag="1" />
+                        </ComboBox>
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Iluminação RGB:" VerticalAlignment="Center" Margin="0,6" />
+                        <ComboBox x:Name="MouseLightCombo" Grid.Row="2" Grid.Column="1" Margin="0,4,16,4" SelectedIndex="1">
+                            <ComboBoxItem Content="Desligada" Tag="240" />
+                            <ComboBoxItem Content="Estático" Tag="0" />
+                            <ComboBoxItem Content="Respiração" Tag="1" />
+                            <ComboBoxItem Content="Ciclo de Cores" Tag="2" />
+                            <ComboBoxItem Content="Estado da Bateria" Tag="6" />
+                        </ComboBox>
+
+                        <TextBlock Grid.Row="2" Grid.Column="2" Text="Cor &amp; Angle Snapping:" VerticalAlignment="Center" Margin="0,6" />
+                        <StackPanel Grid.Row="2" Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                            <ComboBox x:Name="MouseColorCombo" Width="135" Margin="0,0,10,0" SelectedIndex="0">
+                                <ComboBoxItem Content="Azul VivoWave" Tag="#0EA5E9" />
+                                <ComboBoxItem Content="Vermelho ROG" Tag="#EF4444" />
+                                <ComboBoxItem Content="Verde" Tag="#22C55E" />
+                                <ComboBoxItem Content="Roxo" Tag="#A855F7" />
+                                <ComboBoxItem Content="Branco" Tag="#FFFFFF" />
+                            </ComboBox>
+                            <CheckBox x:Name="MouseAngleCheck" Content="Angle Snapping" VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Brilho RGB:" VerticalAlignment="Center" Margin="0,6" />
+                        <Slider x:Name="MouseBrightnessSlider" Grid.Row="3" Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="25" IsSnapToTickEnabled="True" Value="75" Margin="0,8,16,4" />
+                        <ui:Button Grid.Row="3" Grid.Column="3" Content="Aplicar ao Mouse" Appearance="Primary" Margin="0,6,0,0" HorizontalAlignment="Right" Click="ApplyMouse_Click" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Card Dinâmico: Teclado ASUS -->
+            <Border x:Name="KeyboardCard" Style="{StaticResource VivoCardBorder}" Margin="0,0,0,12" Visibility="Collapsed">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10" LastChildFill="True">
+                        <Border DockPanel.Dock="Right" Background="#2622C55E" CornerRadius="12" Padding="10,4" VerticalAlignment="Center">
+                            <TextBlock x:Name="KeyboardBatteryBadge" Text="USB / Bateria" FontWeight="SemiBold" Foreground="#4ADE80" FontSize="12" />
+                        </Border>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Background="#268B5CF6" CornerRadius="8" Width="34" Height="34" Margin="0,0,10,0">
+                                <ui:SymbolIcon Symbol="Keyboard24" Foreground="#A78BFA" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="KeyboardNameText" Text="Teclado ASUS ROG" FontSize="16" FontWeight="SemiBold" />
+                                <TextBlock x:Name="KeyboardSubText" Text="Conectado via USB HID" FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="160" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="140" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Modo Aura:" VerticalAlignment="Center" Margin="0,6" />
+                        <ComboBox x:Name="KbModeCombo" Grid.Row="0" Grid.Column="1" Margin="0,4,16,4" SelectedIndex="0">
+                            <ComboBoxItem Content="Estático" Tag="0" />
+                            <ComboBoxItem Content="Respiração" Tag="1" />
+                            <ComboBoxItem Content="Ciclo de Cores" Tag="2" />
+                            <ComboBoxItem Content="Reativo" Tag="3" />
+                            <ComboBoxItem Content="Onda" Tag="4" />
+                            <ComboBoxItem Content="Ondulação" Tag="5" />
+                        </ComboBox>
+
+                        <TextBlock Grid.Row="0" Grid.Column="2" Text="Cor &amp; Velocidade:" VerticalAlignment="Center" Margin="0,6" />
+                        <StackPanel Grid.Row="0" Grid.Column="3" Orientation="Horizontal">
+                            <ComboBox x:Name="KbColorCombo" Width="135" Margin="0,0,8,0" SelectedIndex="0">
+                                <ComboBoxItem Content="Azul VivoWave" Tag="#0EA5E9" />
+                                <ComboBoxItem Content="Vermelho ROG" Tag="#EF4444" />
+                                <ComboBoxItem Content="Verde" Tag="#22C55E" />
+                                <ComboBoxItem Content="Roxo" Tag="#A855F7" />
+                                <ComboBoxItem Content="Branco" Tag="#FFFFFF" />
+                            </ComboBox>
+                            <ComboBox x:Name="KbSpeedCombo" Width="105" SelectedIndex="1">
+                                <ComboBoxItem Content="Lenta" Tag="0" />
+                                <ComboBoxItem Content="Média" Tag="1" />
+                                <ComboBoxItem Content="Rápida" Tag="2" />
+                            </ComboBox>
+                        </StackPanel>
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Brilho RGB:" VerticalAlignment="Center" Margin="0,6" />
+                        <Slider x:Name="KbBrightnessSlider" Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="100" Value="80" Margin="0,8,16,4" />
+                        <ui:Button Grid.Row="1" Grid.Column="3" Content="Aplicar ao Teclado" Appearance="Primary" Margin="0,6,0,0" HorizontalAlignment="Right" Click="ApplyKeyboard_Click" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Card Dinâmico: Headset ASUS -->
+            <Border x:Name="HeadsetCard" Style="{StaticResource VivoCardBorder}" Margin="0,0,0,12" Visibility="Collapsed">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10" LastChildFill="True">
+                        <Border DockPanel.Dock="Right" Background="#2622C55E" CornerRadius="12" Padding="10,4" VerticalAlignment="Center">
+                            <TextBlock x:Name="HeadsetBatteryBadge" Text="Bateria: --" FontWeight="SemiBold" Foreground="#4ADE80" FontSize="12" />
+                        </Border>
+                        <StackPanel Orientation="Horizontal">
+                            <Border Background="#26F59E0B" CornerRadius="8" Width="34" Height="34" Margin="0,0,10,0">
+                                <ui:SymbolIcon Symbol="Headphones24" Foreground="#F59E0B" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="HeadsetNameText" Text="Headset ASUS ROG" FontSize="16" FontWeight="SemiBold" />
+                                <TextBlock x:Name="HeadsetSubText" Text="Conectado via USB HID" FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="170" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="170" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <CheckBox x:Name="HsEqCheck" Grid.Row="0" Grid.Column="0" Content="Equalizador 10 bandas" VerticalAlignment="Center" Margin="0,6" />
+                        <ComboBox x:Name="HsEqPresetCombo" Grid.Row="0" Grid.Column="1" Margin="0,4,16,4" SelectedIndex="0">
+                            <ComboBoxItem Content="Default (Neutro)" />
+                            <ComboBoxItem Content="Clássico" />
+                            <ComboBoxItem Content="Hip Hop" />
+                            <ComboBoxItem Content="Jazz" />
+                            <ComboBoxItem Content="Metal" />
+                            <ComboBoxItem Content="Rock" />
+                            <ComboBoxItem Content="Techno" />
+                            <ComboBoxItem Content="Vocal" />
+                        </ComboBox>
+
+                        <CheckBox x:Name="HsSidetoneCheck" Grid.Row="0" Grid.Column="2" Content="Retorno (Sidetone)" VerticalAlignment="Center" Margin="0,6" />
+                        <Slider x:Name="HsSidetoneSlider" Grid.Row="0" Grid.Column="3" Minimum="0" Maximum="20" Value="10" Margin="0,8,0,4" />
+
+                        <CheckBox x:Name="HsNrCheck" Grid.Row="1" Grid.Column="0" Content="Redução de Ruído Mic." VerticalAlignment="Center" Margin="0,6" />
+                        <ComboBox x:Name="HsNrLevelCombo" Grid.Row="1" Grid.Column="1" Margin="0,4,16,4" SelectedIndex="1">
+                            <ComboBoxItem Content="Baixo" Tag="0" />
+                            <ComboBoxItem Content="Médio" Tag="1" />
+                            <ComboBoxItem Content="Alto" Tag="2" />
+                        </ComboBox>
+
+                        <TextBlock Grid.Row="1" Grid.Column="2" Text="Cancelamento (ANC):" VerticalAlignment="Center" Margin="0,6" />
+                        <ComboBox x:Name="HsAncCombo" Grid.Row="1" Grid.Column="3" Margin="0,4" SelectedIndex="0">
+                            <ComboBoxItem Content="Desligado" Tag="0" />
+                            <ComboBoxItem Content="ANC Ativo" Tag="1" />
+                            <ComboBoxItem Content="Modo Ambiente" Tag="2" />
+                        </ComboBox>
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Iluminação RGB:" VerticalAlignment="Center" Margin="0,6" />
+                        <StackPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,4">
+                            <ComboBox x:Name="HsLightModeCombo" Width="150" Margin="0,0,8,0" SelectedIndex="1">
+                                <ComboBoxItem Content="Desligada" Tag="0" />
+                                <ComboBoxItem Content="Estático" Tag="1" />
+                                <ComboBoxItem Content="Respiração" Tag="2" />
+                                <ComboBoxItem Content="Ciclo de Cores" Tag="4" />
+                                <ComboBoxItem Content="Arco-íris" Tag="5" />
+                            </ComboBox>
+                            <ComboBox x:Name="HsColorCombo" Width="140" SelectedIndex="0">
+                                <ComboBoxItem Content="Azul VivoWave" Tag="#0EA5E9" />
+                                <ComboBoxItem Content="Vermelho ROG" Tag="#EF4444" />
+                                <ComboBoxItem Content="Verde" Tag="#22C55E" />
+                                <ComboBoxItem Content="Roxo" Tag="#A855F7" />
+                                <ComboBoxItem Content="Branco" Tag="#FFFFFF" />
+                            </ComboBox>
+                        </StackPanel>
+                        <ui:Button Grid.Row="2" Grid.Column="3" Content="Aplicar ao Headset" Appearance="Primary" Margin="0,6,0,0" HorizontalAlignment="Right" Click="ApplyHeadset_Click" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <TextBlock x:Name="StatusText" Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="2,8,0,0" TextWrapping="Wrap" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

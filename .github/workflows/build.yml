@@ -1,0 +1,39 @@
+name: Build VivoWave
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore and Build VivoWave
+        run: dotnet build VivoWave/VivoWave.csproj -c Release
+
+      - name: Publish VivoWave (win-x64 self-contained)
+        run: dotnet publish VivoWave/VivoWave.csproj -c Release -r win-x64 --self-contained true -o dist/app
+
+      - name: Generate SHA-256 Checksum
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash dist/app/VivoWave.exe -Algorithm SHA256).Hash
+          "$hash  VivoWave.exe" | Out-File -FilePath dist/app/SHA256SUMS.txt -Encoding ascii
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vivowave-win-x64
+          path: dist/app/
+          retention-days: 14

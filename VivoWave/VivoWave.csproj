@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <PlatformTarget>x64</PlatformTarget>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>VivoWave</AssemblyName>
+    <RootNamespace>VivoWave</RootNamespace>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <InformationalVersion>1.0.0</InformationalVersion>
+    <Product>VivoWave</Product>
+    <Company>Welder Porto</Company>
+    <Authors>Welder Porto</Authors>
+    <Copyright>Copyright (c) 2026 Welder Porto (MIT License)</Copyright>
+    <AssemblyTitle>VivoWave</AssemblyTitle>
+    <ApplicationIcon>Assets\vivowave.ico</ApplicationIcon>
+    <Description>VivoWave — Central de controle Windows 11 para notebooks ASUS compatíveis com MyASUS</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\vivowave.ico" />
+    <Resource Include="Assets\vivowave.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WPF-UI" Version="3.0.5" />
+    <PackageReference Include="System.Management" Version="8.0.0" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.0" />
+    <PackageReference Include="System.Diagnostics.EventLog" Version="8.0.0" />
+    <PackageReference Include="TaskScheduler" Version="2.11.0" />
+    <PackageReference Include="HidSharp" Version="2.1.0" />
+  </ItemGroup>
+
+</Project>

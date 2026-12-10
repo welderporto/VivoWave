@@ -1,0 +1,154 @@
+<Window x:Class="VivoWave.Views.MetricsOverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="VivoWave Overlay"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        ResizeMode="NoResize"
+        SizeToContent="WidthAndHeight"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+    <Border x:Name="OverlayRoot"
+            CornerRadius="7"
+            BorderThickness="1"
+            BorderBrush="#5538BDF8"
+            Background="#CC0B0F17"
+            Padding="10,6"
+            MouseLeftButtonDown="OverlayRoot_MouseLeftButtonDown"
+            MouseLeftButtonUp="OverlayRoot_MouseLeftButtonUp"
+            MouseMove="OverlayRoot_MouseMove"
+            MouseWheel="OverlayRoot_MouseWheel"
+            MouseDown="OverlayRoot_MouseDown">
+        <Border.LayoutTransform>
+            <ScaleTransform x:Name="OverlayScaleTransform" ScaleX="1" ScaleY="1" />
+        </Border.LayoutTransform>
+
+        <StackPanel Orientation="Vertical">
+            <!-- Faixa exibida apenas quando o modo arrastar estiver destravado -->
+            <Border x:Name="DragHintBar"
+                    Visibility="Collapsed"
+                    Background="#2838BDF8"
+                    BorderBrush="#5538BDF8"
+                    BorderThickness="1"
+                    CornerRadius="4"
+                    Padding="7,2"
+                    Margin="0,0,0,5">
+                <TextBlock Text="Modo arrastar ativo · Segure e mova para posicionar"
+                           FontFamily="Segoe UI"
+                           FontSize="10.5"
+                           FontWeight="SemiBold"
+                           Foreground="#BAE6FD"
+                           HorizontalAlignment="Center" />
+            </Border>
+
+            <!-- Linha 1: Metricas principais em tempo real -->
+            <StackPanel x:Name="MainMetricsRow" Orientation="Horizontal" VerticalAlignment="Center">
+                <!-- FPS + Frametime + 1% Low -->
+                <StackPanel x:Name="FpsColumn" VerticalAlignment="Center" MinWidth="48" Margin="0,0,10,0">
+                    <TextBlock x:Name="FpsValueText"
+                               Text="--"
+                               FontFamily="Consolas"
+                               FontSize="22"
+                               FontWeight="Bold"
+                               Foreground="#4ADE80"
+                               HorizontalAlignment="Center"
+                               LineHeight="23"
+                               LineStackingStrategy="BlockLineHeight" />
+                    <TextBlock x:Name="FpsSubText"
+                               Text="FPS"
+                               FontFamily="Consolas"
+                               FontSize="9.5"
+                               Foreground="#94A3B8"
+                               HorizontalAlignment="Center" />
+                    <TextBlock x:Name="FpsLowText"
+                               Text=""
+                               Visibility="Collapsed"
+                               FontFamily="Consolas"
+                               FontSize="9"
+                               Foreground="#A7F3D0"
+                               HorizontalAlignment="Center" />
+                </StackPanel>
+
+                <!-- GPU/iGPU e CPU Temp + RPM -->
+                <StackPanel x:Name="TempColumn" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <StackPanel x:Name="GpuTempRow" Orientation="Horizontal" Margin="0,0,0,1">
+                        <TextBlock x:Name="GpuTempLabel" Text="iGPU:" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" Foreground="#4ADE80" Width="40" />
+                        <TextBlock x:Name="GpuTempText" Text="--" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="#4ADE80" MinWidth="30" />
+                        <TextBlock x:Name="GpuFanText" Text="" FontFamily="Consolas" FontSize="10" Foreground="#86EFAC" VerticalAlignment="Center" Margin="4,1,0,0" />
+                    </StackPanel>
+                    <StackPanel x:Name="CpuTempRow" Orientation="Horizontal">
+                        <TextBlock Text="CPU:" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" Foreground="#38BDF8" Width="40" />
+                        <TextBlock x:Name="CpuTempText" Text="--" FontFamily="Consolas" FontSize="12" FontWeight="Bold" Foreground="#38BDF8" MinWidth="30" />
+                        <TextBlock x:Name="CpuFanText" Text="" FontFamily="Consolas" FontSize="10" Foreground="#7DD3FC" VerticalAlignment="Center" Margin="4,1,0,0" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Mini Grafico de Carga -->
+                <Border x:Name="ChartColumn"
+                        Width="88"
+                        Height="32"
+                        Background="#330F172A"
+                        BorderBrush="#33334155"
+                        BorderThickness="1"
+                        CornerRadius="3"
+                        Margin="0,0,10,0"
+                        ClipToBounds="True">
+                    <Canvas Width="86" Height="30">
+                        <Polygon x:Name="GpuAreaPoly" Fill="#354ADE80" />
+                        <Polyline x:Name="GpuLinePoly" Stroke="#4ADE80" StrokeThickness="1.4" />
+                        <Polygon x:Name="CpuAreaPoly" Fill="#3038BDF8" />
+                        <Polyline x:Name="CpuLinePoly" Stroke="#38BDF8" StrokeThickness="1.4" />
+                    </Canvas>
+                </Border>
+
+                <!-- Potencia (W) -->
+                <StackPanel x:Name="PowerColumn" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <TextBlock x:Name="GpuPowerText" Text="" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="#4ADE80" HorizontalAlignment="Right" />
+                    <TextBlock x:Name="CpuPowerText" Text="-- W" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="#38BDF8" HorizontalAlignment="Right" />
+                </StackPanel>
+
+                <!-- Uso % + Barras -->
+                <StackPanel x:Name="UsageColumn" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <StackPanel x:Name="GpuUsageRow" Orientation="Horizontal" Margin="0,0,0,2">
+                        <TextBlock x:Name="GpuUsageText" Text=" --%" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="#4ADE80" Width="34" TextAlignment="Right" Margin="0,0,5,0" />
+                        <Border Width="40" Height="7" CornerRadius="2" Background="#44334155" VerticalAlignment="Center">
+                            <Border x:Name="GpuUsageBar" Width="0" HorizontalAlignment="Left" CornerRadius="2" Background="#4ADE80" />
+                        </Border>
+                    </StackPanel>
+                    <StackPanel x:Name="CpuUsageRow" Orientation="Horizontal">
+                        <TextBlock x:Name="CpuUsageText" Text=" --%" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="#38BDF8" Width="34" TextAlignment="Right" Margin="0,0,5,0" />
+                        <Border Width="40" Height="7" CornerRadius="2" Background="#44334155" VerticalAlignment="Center">
+                            <Border x:Name="CpuUsageBar" Width="0" HorizontalAlignment="Left" CornerRadius="2" Background="#38BDF8" />
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Clocks (MHz) -->
+                <StackPanel x:Name="ClocksColumn" VerticalAlignment="Center" Margin="0,0,4,0">
+                    <TextBlock x:Name="CpuClockText" Text="-- MHz" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="#E2E8F0" />
+                    <TextBlock x:Name="GpuClockText" Text="" Visibility="Collapsed" FontFamily="Consolas" FontSize="10.5" Foreground="#86EFAC" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Linha 2: Faixa compacta de sistema (RAM, VRAM, SSD, Rede, Bateria) -->
+            <Border x:Name="SystemStripRow"
+                    Visibility="Collapsed"
+                    BorderBrush="#2A38BDF8"
+                    BorderThickness="0,1,0,0"
+                    Margin="0,5,0,0"
+                    Padding="0,4,0,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="RamChipText" Text="" Visibility="Collapsed" FontFamily="Consolas" FontSize="11" Foreground="#E2E8F0" Margin="0,0,10,0" />
+                    <TextBlock x:Name="VramChipText" Text="" Visibility="Collapsed" FontFamily="Consolas" FontSize="11" Foreground="#86EFAC" Margin="0,0,10,0" />
+                    <TextBlock x:Name="DiskChipText" Text="" Visibility="Collapsed" FontFamily="Consolas" FontSize="11" Foreground="#FCD34D" Margin="0,0,10,0" />
+                    <TextBlock x:Name="NetChipText" Text="" Visibility="Collapsed" FontFamily="Consolas" FontSize="11" Foreground="#93C5FD" Margin="0,0,10,0" />
+                    <TextBlock x:Name="BatChipText" Text="" Visibility="Collapsed" FontFamily="Consolas" FontSize="11" Foreground="#F8FAFC" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Border>
+</Window>

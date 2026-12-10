@@ -1,0 +1,50 @@
+<ui:FluentWindow x:Class="VivoWave.Views.ExitRestoreAsusDialog"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="Sair do VivoWave"
+                 Width="520"
+                 SizeToContent="Height"
+                 Foreground="{DynamicResource VivoPrimaryTextBrush}"
+                 ResizeMode="NoResize"
+                 WindowStartupLocation="CenterScreen"
+                 Icon="pack://application:,,,/Assets/vivowave.ico"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="Mica">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Grid.Row="0" Title="Sair do VivoWave" ShowMaximize="False" ShowMinimize="False" />
+
+        <StackPanel Grid.Row="1" Margin="24,8,24,22">
+            <TextBlock Text="Os serviços da ASUS serão reativados por segurança"
+                       FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
+                       Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,0,0,10" />
+
+            <Border Background="{DynamicResource VivoWarnBgBrush}"
+                    BorderBrush="{DynamicResource VivoWarnBorderBrush}"
+                    BorderThickness="1" CornerRadius="8" Padding="14,12" Margin="0,0,0,14">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <ui:SymbolIcon Symbol="ShieldKeyhole24" Foreground="#FBBF24" FontSize="20" VerticalAlignment="Top" Margin="0,2,10,0" />
+                    <TextBlock Grid.Column="1" TextWrapping="Wrap" FontSize="12.5" Foreground="{DynamicResource VivoPrimaryTextBrush}"
+                               Text="Identificamos que os serviços em segundo plano do MyASUS estão pausados no momento. Ao sair do VivoWave, eles serão reativados automaticamente para que o seu notebook não fique sem gerenciamento térmico, de ventoinha e de bateria." />
+                </Grid>
+            </Border>
+
+            <TextBlock Text="Deseja reativar os serviços da ASUS e encerrar o VivoWave agora?"
+                       TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="0,0,0,16" />
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <ui:Button Content="Cancelar" Margin="0,0,8,0" Click="Cancel_Click" />
+                <ui:Button Content="Reativar serviços ASUS e sair" Appearance="Primary" Click="Confirm_Click" />
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</ui:FluentWindow>

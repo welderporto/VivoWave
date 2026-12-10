@@ -1,0 +1,79 @@
+<Page x:Class="VivoWave.Views.Pages.ProcessesPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+      Title="2º Plano">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,8,24">
+            <TextBlock x:Name="HeaderTitleText" Text="Apps em Segundo Plano" FontSize="24" FontWeight="SemiBold"
+                       Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,0,0,4" />
+            <TextBlock x:Name="HeaderSubtitleText"
+                       Text="Coloque programas abertos em modo de economia para reduzir aquecimento e aumentar a duração da bateria."
+                       FontSize="13" Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="0,0,0,14" TextWrapping="Wrap" />
+
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                <ui:Button Content="Atualizar lista" Appearance="Primary" Margin="0,0,8,0" Click="Refresh_Click" />
+                <ui:Button Content="Aplicar economia às regras salvas" Click="ApplyAllRules_Click" />
+            </StackPanel>
+
+            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="Apps para Economizar Automaticamente" FontSize="15.5" FontWeight="SemiBold"
+                               Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,0,0,8" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <ui:TextBox x:Name="RuleProcBox" Width="280" PlaceholderText="Ex.: Discord, Chrome, OneDrive" Margin="0,0,8,0" />
+                        <ui:Button Content="Adicionar à Lista" Click="AddRule_Click" />
+                    </StackPanel>
+                    <TextBlock x:Name="EmptyEcoRulesHint"
+                               Text="Nenhum aplicativo na lista automática ainda."
+                               FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" />
+                    <ListView x:Name="EcoRulesList" MaxHeight="140" Visibility="Collapsed">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding ProcessName}" VerticalAlignment="Center" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                                    <ui:Button Grid.Column="1" Content="Remover" Tag="{Binding}" Click="RemoveRule_Click" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="Aplicativos Abertos Agora (por uso de memória)" FontSize="15.5" FontWeight="SemiBold"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,0,0,8" />
+            <ListView x:Name="ProcsList" MaxHeight="360">
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="110" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                                <TextBlock Text="{Binding ExtraLabel}" Foreground="{DynamicResource VivoSecondaryTextBrush}" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Text="{Binding MemoryMb, StringFormat={}{0:F1} MB}"
+                                       Foreground="{DynamicResource VivoSecondaryTextBrush}"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0" />
+                            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                <ui:Button Content="Economizar" Appearance="Primary" Margin="0,0,6,0" Tag="{Binding}" Click="EcoOn_Click" />
+                                <ui:Button Content="Normal" Tag="{Binding}" Click="EcoOff_Click" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+
+            <TextBlock x:Name="StatusText" Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="2,10,0,0" TextWrapping="Wrap" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

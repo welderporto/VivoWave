@@ -1,0 +1,49 @@
+<Application x:Class="VivoWaveInstaller.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ui:ThemesDictionary Theme="Dark" />
+                <ui:ControlsDictionary />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- Brushes adaptáveis para Dark e Light na coluna de conteúdo -->
+            <SolidColorBrush x:Key="SetupAccentBrush" Color="#38BDF8" />
+            <SolidColorBrush x:Key="SetupAccentBgBrush" Color="#220EA5E9" />
+            <SolidColorBrush x:Key="SetupSuccessFgBrush" Color="#4ADE80" />
+            <SolidColorBrush x:Key="SetupSuccessBgBrush" Color="#1F16A34A" />
+            <SolidColorBrush x:Key="SetupSuccessBorderBrush" Color="#6616A34A" />
+            <SolidColorBrush x:Key="SetupWarnFgBrush" Color="#FBBF24" />
+            <SolidColorBrush x:Key="SetupWarnBgBrush" Color="#26F59E0B" />
+            <SolidColorBrush x:Key="SetupWarnBorderBrush" Color="#80F59E0B" />
+            <SolidColorBrush x:Key="SetupPurpleFgBrush" Color="#C084FC" />
+            <SolidColorBrush x:Key="SetupSelectedCardBgBrush" Color="#180EA5E9" />
+
+            <Style TargetType="{x:Type CheckBox}">
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            </Style>
+            <Style TargetType="{x:Type RadioButton}">
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+            </Style>
+
+            <Style x:Key="SetupStatusChipStyle" TargetType="{x:Type Border}">
+                <Setter Property="CornerRadius" Value="7" />
+                <Setter Property="Padding" Value="9,5" />
+                <Setter Property="Margin" Value="0,0,7,7" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            </Style>
+
+            <Style x:Key="SetupHighlightCardStyle" TargetType="{x:Type Border}">
+                <Setter Property="CornerRadius" Value="10" />
+                <Setter Property="Padding" Value="12,10" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

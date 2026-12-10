@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using VivoWave.Models;
 using VivoWave.Services;
@@ -90,12 +90,33 @@ public partial class BatteryPage : Page
             ? $"{src} • {rate} • {v / 1000.0:F2} V"
             : $"{src} • {rate}";
 
+        UpdateChargeReason(s);
         HealthText.Text = s.BatteryHealthPct is double h ? $"{h:F1}%" : "-- %";
         CapacityText.Text = (s.BatteryFullMwh is int f && s.BatteryDesignMwh is int d) ? $"{f:N0} / {d:N0} mWh" : "-- / -- mWh";
         CyclesText.Text = s.BatteryCycles is int c ? $"{c} ciclos" : "-- ciclos";
         WearText.Text = s.BatteryWearPct is double w ? $"Desgaste: {w:F1}%" : "Desgaste: -- %";
     }
 
+    private void UpdateChargeReason(TelemetrySnapshot s)
+    {
+        string? msg = null;
+        if (s.BatteryPct is int pct && s.BatteryPowerOnline)
+        {
+            var cfg = AppState.Instance.Config.Current;
+            bool fullCharge = cfg.BatteryLimitPct >= 100 || cfg.OneTimeFullChargeUntilUtc > DateTime.UtcNow;
+            int limit = fullCharge ? 100 : cfg.BatteryLimitPct;
+            if (s.BatteryDischarging)
+                msg = "Descarregando mesmo na tomada: o consumo atual do notebook está acima da potência do carregador.";
+            else if (s.BatteryCharging)
+                msg = $"Carregando até o limite de {limit}%.";
+            else if (pct >= limit && limit < 100)
+                msg = $"Carga pausada: nível atual ({pct}%) no limite de {limit}%.";
+            else if (pct > limit)
+                msg = $"Carga pausada: nível atual ({pct}%) acima do limite de {limit}%. Volta a carregar abaixo de {limit}%.";
+        }
+        ChargeReasonText.Text = msg ?? "";
+        ChargeReasonText.Visibility = string.IsNullOrEmpty(msg) ? Visibility.Collapsed : Visibility.Visible;
+    }
     private void CustomLimitSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (CustomLimitValueText is not null)

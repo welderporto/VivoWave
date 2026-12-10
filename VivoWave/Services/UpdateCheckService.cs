@@ -1,4 +1,4 @@
-using System.Net.Http;
+﻿using System.Net.Http;
 using System.Reflection;
 using System.Text.Json;
 using VivoWave.Models;
@@ -35,7 +35,7 @@ public static class UpdateCheckService
     public static string GetCurrentVersion()
     {
         var ver = Assembly.GetExecutingAssembly().GetName().Version;
-        if (ver is null) return "1.0.0";
+        if (ver is null) return "1.0.1";
         return ver.Build > 0
             ? $"{ver.Major}.{ver.Minor}.{ver.Build}"
             : $"{ver.Major}.{ver.Minor}.0";

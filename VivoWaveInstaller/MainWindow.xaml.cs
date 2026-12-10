@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
@@ -21,7 +21,7 @@ namespace VivoWaveInstaller;
 
 public partial class MainWindow : FluentWindow
 {
-    public const string AppVersion = "1.0.0";
+    public const string AppVersion = "1.0.1";
     public const string CurrentTermsVersion = "2026-12-09";
     private const long RequiredFreeBytes = 250L * 1024 * 1024;
 

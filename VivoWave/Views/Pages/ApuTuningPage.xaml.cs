@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Windows;
@@ -62,7 +62,7 @@ public partial class ApuTuningPage : Page
         AdaptiveToggle.IsChecked = cfg.AdaptiveModeEnabled;
         AdaptiveLiveText.Text = $"Status: {AppState.Instance.ApuTuning.AdaptiveRuntimeStatus}";
 
-        AdaptiveTempSlider.Value = Math.Clamp(cfg.AdaptiveTargetTempC, 70, 88);
+        AdaptiveTempSlider.Value = Math.Clamp(cfg.AdaptiveTargetTempC, 70, 95);
         AdaptiveMinFreqSlider.Value = Math.Clamp(cfg.AdaptiveMinFreqMhz, 1600, 3000);
         AdaptiveMaxFreqSlider.Value = Math.Clamp(cfg.AdaptiveMaxFreqMhz, 2400, 4500);
         AdaptiveMinPowerSlider.Value = Math.Clamp(cfg.AdaptiveMinPowerW, 10, 18);
@@ -292,7 +292,7 @@ public partial class ApuTuningPage : Page
     {
         bool lidClosed = AppState.Instance.ExternalMonitor.IsLidClosed;
         int maxPowerCap = lidClosed ? PawnIoOptionalService.MaxStapmLidClosedW : PawnIoOptionalService.MaxStapmOpenW;
-        int temp = Math.Clamp((int)AdaptiveTempSlider.Value, 70, 88);
+        int temp = Math.Clamp((int)AdaptiveTempSlider.Value, 70, 95);
         int minF = Math.Clamp((int)AdaptiveMinFreqSlider.Value, 1600, 3000);
         int maxF = Math.Clamp(Math.Max((int)AdaptiveMaxFreqSlider.Value, minF), 2400, 4500);
         int minP = Math.Clamp((int)AdaptiveMinPowerSlider.Value, 10, 18);

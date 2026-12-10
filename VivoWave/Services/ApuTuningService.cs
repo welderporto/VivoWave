@@ -1,4 +1,4 @@
-using System.Diagnostics.Eventing.Reader;
+﻿using System.Diagnostics.Eventing.Reader;
 using VivoWave.Models;
 
 namespace VivoWave.Services;
@@ -171,9 +171,9 @@ public sealed class ApuTuningService : IDisposable
         if (snap.Timestamp != _lastThermalGuardTimestamp)
         {
             _lastThermalGuardTimestamp = snap.Timestamp;
-            if (temp >= 88.0)
+            if (temp >= 95.0)
                 _hotSamplesConsecutive++;
-            else if (temp < 86.0)
+            else if (temp < 93.0)
                 _hotSamplesConsecutive = 0;
         }
 
@@ -193,17 +193,17 @@ public sealed class ApuTuningService : IDisposable
             }
 
             _power.ApplyProcessorSettings(isAc, boostMode: 3, maxFreqMhz: 3000, minThrottlePct: 5);
-            AppState.Instance.Tray.ShowBalloon("Proteção térmica ativada", "Temperatura acima de 88 °C — potência reduzida automaticamente para evitar reinício.");
-            SetStatus("Proteção térmica de emergência ativa (>= 88 °C): potência reduzida para 15W / 3000 MHz.");
+            AppState.Instance.Tray.ShowBalloon("Proteção térmica ativada", "Temperatura acima de 95 °C — potência reduzida automaticamente para evitar reinício.");
+            SetStatus("Proteção térmica de emergência ativa (>= 95 °C): potência reduzida para 15W / 3000 MHz.");
         }
-        else if (_thermalEmergencyActive && temp <= 76.0)
+        else if (_thermalEmergencyActive && temp <= 85.0)
         {
             _thermalEmergencyActive = false;
             _hotSamplesConsecutive = 0;
             int restoreFreq = _preEmergencyFreqMaxMhz ?? (cfg.AdaptiveModeEnabled ? cfg.AdaptiveMaxFreqMhz : 0);
             _preEmergencyFreqMaxMhz = null;
             _power.ApplyProcessorSettings(isAc, boostMode: isAc ? 2 : 3, maxFreqMhz: restoreFreq, minThrottlePct: 5);
-            SetStatus("Temperatura normalizada (<= 76 °C): proteção térmica encerrada.");
+            SetStatus("Temperatura normalizada (<= 85 °C): proteção térmica encerrada.");
         }
     }
 
@@ -217,7 +217,7 @@ public sealed class ApuTuningService : IDisposable
         }
 
         double cpuPct = snap.CpuUsagePct ?? 0;
-        int targetTemp = Math.Clamp(cfg.AdaptiveTargetTempC, 70, 88);
+        int targetTemp = Math.Clamp(cfg.AdaptiveTargetTempC, 70, 95);
         int minFreq = Math.Clamp(cfg.AdaptiveMinFreqMhz, 1600, 3000);
         int maxFreq = Math.Clamp(cfg.AdaptiveMaxFreqMhz, 2400, 4500);
         if (maxFreq < minFreq) maxFreq = minFreq;

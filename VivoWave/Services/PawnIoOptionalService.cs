@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Principal;
@@ -38,10 +38,10 @@ public sealed record SmuApplyResult(
 /// </summary>
 public sealed class PawnIoOptionalService
 {
-    public const int MinTctlC = 75, MaxTctlOpenC = 88, MaxTctlLidClosedC = 82;
+    public const int MinTctlC = 75, MaxTctlOpenC = 95, MaxTctlLidClosedC = 82;
     public const int MinStapmW = 10, MaxStapmOpenW = 25, MaxStapmLidClosedW = 18;
     public const int MinSlowW = 10, MaxSlowOpenW = 28, MaxSlowLidClosedW = 20;
-    public const int MinFastW = 12, MaxFastOpenW = 30, MaxFastLidClosedW = 22;
+    public const int MinFastW = 12, MaxFastOpenW = 35, MaxFastLidClosedW = 22;
     public const int MinSkinC = 40, MaxSkinOpenC = 50, MaxSkinLidClosedC = 46;
 
     private const uint GENERIC_READ = 0x80000000;

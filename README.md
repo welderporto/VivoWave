@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 <img src="docs/banner.png" alt="Banner do VivoWave" width="100%" />
 
@@ -13,12 +13,12 @@
 ![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D6?style=for-the-badge)
 ![.NET](https://img.shields.io/badge/.NET-8.0%20WPF-512BD4?style=for-the-badge)
 ![ASUS](https://img.shields.io/badge/ASUS-MyASUS%20%2F%20ATKACPI-00539B?style=for-the-badge)
-![Versão](https://img.shields.io/badge/Vers%C3%A3o-1.0.0-0EA5E9?style=for-the-badge)
+![Versão](https://img.shields.io/badge/Vers%C3%A3o-1.0.1-0EA5E9?style=for-the-badge)
 ![Licença](https://img.shields.io/badge/Licen%C3%A7a-MIT-22C55E?style=for-the-badge)
 ![Driver](https://img.shields.io/badge/Sem-WinRing0-16A34A?style=for-the-badge)
 [![VirusTotal](https://img.shields.io/badge/VirusTotal-0%2F68%20v1.0.0-16A34A?style=for-the-badge)](https://www.virustotal.com/gui/file/6a5d35627deca422029852c93676f1c95413bdea1e35dbef25c1cb722dbf43df)
 
-[Baixar Instalador (v1.0.0)](https://github.com/welderporto/VivoWave/releases/download/v1.0.0/VivoWave-Setup-1.0.0.exe) · [Código-Fonte (.zip)](https://github.com/welderporto/VivoWave/releases/download/v1.0.0/VivoWave-1.0.0-source.zip) · [Release Oficial](https://github.com/welderporto/VivoWave/releases)
+[Baixar Instalador (v1.0.1)](https://github.com/welderporto/VivoWave/releases/download/v1.0.1/VivoWave-Setup-1.0.1.exe) · [Código-Fonte (.zip)](https://github.com/welderporto/VivoWave/releases/download/v1.0.1/VivoWave-1.0.1-source.zip) · [Release Oficial](https://github.com/welderporto/VivoWave/releases)
 
 </div>
 
@@ -103,12 +103,12 @@ O **VivoWave** foi projetado para substituir ou complementar os controles do **M
 ## Instalação (Recomendado)
 
 1. Acesse a página de [Releases](https://github.com/welderporto/VivoWave/releases).
-2. Baixe o instalador **[VivoWave-Setup-1.0.0.exe](https://github.com/welderporto/VivoWave/releases/download/v1.0.0/VivoWave-Setup-1.0.0.exe)**.
+2. Baixe o instalador **[VivoWave-Setup-1.0.1.exe](https://github.com/welderporto/VivoWave/releases/download/v1.0.1/VivoWave-Setup-1.0.1.exe)**.
 3. Execute o arquivo, confira o diagnóstico automático na lateral (modelo, driver `ATKACPI` e espaço livre), escolha a pasta se desejar, leia e aceite os **Termos de Uso e Política de Privacidade** e — em notebooks AMD Ryzen — responda sobre jogos com anti-cheat FACEIT para instalar o driver oficial assinado `PawnIO` (em processadores Intel, essa etapa é pulada automaticamente). O VivoWave também oferece desinstalação padrão em **Aplicativos Instalados** do Windows.
 
 ### PC recém-formatado (o que precisa instalar)
 
-- **Não precisa instalar `.NET 8.0`:** o instalador `VivoWave-Setup-1.0.0.exe` já traz o runtime `.NET 8`, o `PawnIO` e o módulo `RyzenSMU.bin` embutidos. Em um Windows 10 ou Windows 11 (64 bits) recém-formatado, basta baixar e instalar diretamente.
+- **Não precisa instalar `.NET 8.0`:** o instalador `VivoWave-Setup-1.0.1.exe` já traz o runtime `.NET 8`, o `PawnIO` e o módulo `RyzenSMU.bin` embutidos. Em um Windows 10 ou Windows 11 (64 bits) recém-formatado, basta baixar e instalar diretamente.
 - **Driver ASUS System Control Interface (`ATKACPI`):** único componente oficial da ASUS necessário para controlar ventoinha, limite de bateria em 80% e teclas `Fn`. Se você acabou de formatar o notebook e o Windows Update ainda não instalou esse driver, o próprio instalador do VivoWave detecta a ausência na tela inicial e mostra os links diretos para baixar no [Centro de Downloads da ASUS](https://www.asus.com/br/support/download-center/) ou pelo [MyASUS na Microsoft Store](https://www.microsoft.com/store/apps/9N7R5S6B0ZZH).
 
 ### Aviso do Windows Defender SmartScreen ("O Windows protegeu o computador")
@@ -117,7 +117,7 @@ Como o **VivoWave** é um projeto independente e gratuito de código aberto (sem
 
 Para prosseguir com a instalação:
 1. Na janela azul do Windows SmartScreen, clique em **Mais informações**.
-2. Verifique o nome do arquivo (`VivoWave-Setup-1.0.0.exe`) e clique em **Executar assim mesmo**.
+2. Verifique o nome do arquivo (`VivoWave-Setup-1.0.1.exe`) e clique em **Executar assim mesmo**.
 
 <table>
   <tr>
@@ -162,14 +162,19 @@ Na raiz do repositório, execute no PowerShell:
 ```powershell
 .\Build-Installer.ps1
 ```
-O script publica o aplicativo, empacota os arquivos e grava o instalador em `dist\installer\VivoWave-Setup-1.0.0.exe`. Utilize `-Verify` para validar automaticamente as telas e a integridade do pacote, e `-Dotnet` se o SDK estiver fora do `PATH`.
+O script publica o aplicativo, empacota os arquivos e grava o instalador em `dist\installer\VivoWave-Setup-1.0.1.exe`. Utilize `-Verify` para validar automaticamente as telas e a integridade do pacote, e `-Dotnet` se o SDK estiver fora do `PATH`.
 
-O código-fonte completo empacotado também está disponível na aba **Releases** no arquivo `VivoWave-1.0.0-source.zip`.
+O código-fonte completo empacotado também está disponível na aba **Releases** no arquivo `VivoWave-1.0.1-source.zip`.
 
 ---
 
 ## Lançamento Oficial
 
+- **1.0.1:** correções pontuais.
+  - Corrigida a janela vazia ao clicar em **Ativar Controle Completo** (e no aviso ao sair): os diálogos agora têm tamanho fixo e abrem centralizados na tela.
+  - Proteção térmica de emergência e limites de temperatura da aba **Processador** ampliados de 88 °C para 95 °C (saída da proteção em 85 °C).
+  - Pico curto de potência (Fast PPT) liberado até 35 W na tomada (tampa fechada continua limitada a 22 W).
+  - Aba **Bateria** agora informa o motivo quando a carga está pausada pelo limite ou quando a bateria descarrega mesmo na tomada.
 - **1.0.0:**
   - **Painel Início e Telemetria Win32 Direta:** medidores circulares (gauges), mini-gráficos (sparklines), selos ao vivo, suporte à 2ª ventoinha GPU (`0x00110014`), ícone dinâmico de temperatura ou bateria na bandeja do relógio e **Modo Economia Extrema / Apresentação em 1 clique** com `GetSystemTimes`, `CallNtPowerInformation`, `IOCTL_BATTERY_QUERY_STATUS` e PDH sem polling WMI periódico.
   - **Desempenho AC/DC & GPU:** perfis independentes na tomada e na bateria para Overlay do Windows, Turbo (`PERFBOOSTMODE`), teto de frequência (`PROCFREQMAX`) e seletor automático de **Modo de GPU (Eco / Padrão / Otimizado / Ultimate MUX)** em modelos dual-GPU.
@@ -221,6 +226,7 @@ O desenvolvimento do VivoWave contou com estudo técnico e inspiração direta n
 ## Versionamento
 
 - `1.0.0`: lançamento oficial inicial.
+- `1.0.1`: correções de diálogos, limites térmicos de 95 °C, pico de 35 W e aviso de carga pausada.
 - `1.1.0`, `1.2.0`, `1.3.0`, ...: novas funcionalidades, suporte expandido de hardware e melhorias maiores.
 - `1.0.1`, `1.0.2`, ...: correções pequenas e ajustes pontuais.
 

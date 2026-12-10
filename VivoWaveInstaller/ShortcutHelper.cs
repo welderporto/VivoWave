@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
 using System.Text;
@@ -79,7 +79,7 @@ public static class ShortcutHelper
     {
         using var key = Registry.LocalMachine.CreateSubKey(UninstallRegPath, writable: true);
         key.SetValue("DisplayName", "VivoWave");
-        key.SetValue("DisplayVersion", "1.0.0");
+        key.SetValue("DisplayVersion", "1.0.1");
         key.SetValue("Publisher", "VivoWave");
         key.SetValue("DisplayIcon", exePath);
         key.SetValue("InstallLocation", installDir);

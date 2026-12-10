@@ -1,4 +1,4 @@
-<Page x:Class="VivoWave.Views.Pages.ApuTuningPage"
+﻿<Page x:Class="VivoWave.Views.Pages.ApuTuningPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
@@ -77,8 +77,8 @@
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Temperatura Máxima Desejada (70–88 °C):" VerticalAlignment="Center" Margin="0,6" />
-                        <Slider x:Name="AdaptiveTempSlider" Grid.Row="0" Grid.Column="1" Minimum="70" Maximum="88" TickFrequency="1" IsSnapToTickEnabled="True" Value="80" Margin="8,4" ValueChanged="AdaptiveSlider_ValueChanged" />
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Temperatura Máxima Desejada (70–95 °C):" VerticalAlignment="Center" Margin="0,6" />
+                        <Slider x:Name="AdaptiveTempSlider" Grid.Row="0" Grid.Column="1" Minimum="70" Maximum="95" TickFrequency="1" IsSnapToTickEnabled="True" Value="80" Margin="8,4" ValueChanged="AdaptiveSlider_ValueChanged" />
                         <TextBlock x:Name="AdaptiveTempLabel" Grid.Row="0" Grid.Column="2" Text="80 °C" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
 
                         <TextBlock Grid.Row="1" Grid.Column="0" Text="Velocidade Mínima (1600–3000 MHz):" VerticalAlignment="Center" Margin="0,6" />
@@ -214,8 +214,8 @@
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
-                            <TextBlock x:Name="PawnTctlPrompt" Grid.Row="0" Grid.Column="0" Text="Limite de Temperatura (75–88 °C):" VerticalAlignment="Center" Margin="0,6" />
-                            <Slider x:Name="PawnTctlSlider" Grid.Row="0" Grid.Column="1" Minimum="75" Maximum="88" TickFrequency="1" IsSnapToTickEnabled="True" Value="85" Margin="8,4" ValueChanged="PawnSlider_ValueChanged" />
+                            <TextBlock x:Name="PawnTctlPrompt" Grid.Row="0" Grid.Column="0" Text="Limite de Temperatura (75–95 °C):" VerticalAlignment="Center" Margin="0,6" />
+                            <Slider x:Name="PawnTctlSlider" Grid.Row="0" Grid.Column="1" Minimum="75" Maximum="95" TickFrequency="1" IsSnapToTickEnabled="True" Value="85" Margin="8,4" ValueChanged="PawnSlider_ValueChanged" />
                             <TextBlock x:Name="PawnTctlLabel" Grid.Row="0" Grid.Column="2" Text="85 °C" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
 
                             <TextBlock x:Name="PawnStapmPrompt" Grid.Row="1" Grid.Column="0" Text="Potência Contínua (10–25 W):" VerticalAlignment="Center" Margin="0,6" />
@@ -226,8 +226,8 @@
                             <Slider x:Name="PawnSlowSlider" Grid.Row="2" Grid.Column="1" Minimum="10" Maximum="28" TickFrequency="1" IsSnapToTickEnabled="True" Value="22" Margin="8,4" ValueChanged="PawnSlider_ValueChanged" />
                             <TextBlock x:Name="PawnSlowLabel" Grid.Row="2" Grid.Column="2" Text="22 W" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
 
-                            <TextBlock x:Name="PawnFastPrompt" Grid.Row="3" Grid.Column="0" Text="Potência de Pico Curto (12–30 W):" VerticalAlignment="Center" Margin="0,6" />
-                            <Slider x:Name="PawnFastSlider" Grid.Row="3" Grid.Column="1" Minimum="12" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True" Value="25" Margin="8,4" ValueChanged="PawnSlider_ValueChanged" />
+                            <TextBlock x:Name="PawnFastPrompt" Grid.Row="3" Grid.Column="0" Text="Potência de Pico Curto (12–35 W):" VerticalAlignment="Center" Margin="0,6" />
+                            <Slider x:Name="PawnFastSlider" Grid.Row="3" Grid.Column="1" Minimum="12" Maximum="35" TickFrequency="1" IsSnapToTickEnabled="True" Value="25" Margin="8,4" ValueChanged="PawnSlider_ValueChanged" />
                             <TextBlock x:Name="PawnFastLabel" Grid.Row="3" Grid.Column="2" Text="25 W" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
 
                             <TextBlock x:Name="PawnSkinPrompt" Grid.Row="4" Grid.Column="0" Text="Temperatura da Carcaça (40–50 °C):" VerticalAlignment="Center" Margin="0,6" />

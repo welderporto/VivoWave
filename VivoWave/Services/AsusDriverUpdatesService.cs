@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -99,7 +99,7 @@ public sealed class AsusDriverUpdatesService
     {
         var handler = new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All };
         var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(18) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("VivoWave/1.0.0");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("VivoWave/1.0.1");
         return client;
     }
 

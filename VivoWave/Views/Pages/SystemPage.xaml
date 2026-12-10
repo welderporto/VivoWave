@@ -1,4 +1,4 @@
-<Page x:Class="VivoWave.Views.Pages.SystemPage"
+﻿<Page x:Class="VivoWave.Views.Pages.SystemPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
@@ -262,7 +262,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                        <TextBlock x:Name="CurrentVersionText" Text="Central de Atualizações (VivoWave 1.0.0 + BIOS/Drivers ASUS)" FontWeight="SemiBold"
+                        <TextBlock x:Name="CurrentVersionText" Text="Central de Atualizações (VivoWave 1.0.1 + BIOS/Drivers ASUS)" FontWeight="SemiBold"
                                    Foreground="{DynamicResource VivoPrimaryTextBrush}" />
                         <TextBlock Text="A verificação de versões do VivoWave e de BIOS/drivers oficiais da ASUS agora fica dedicada na aba Atualizações no topo da janela."
                                    Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" />

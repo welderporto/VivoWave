@@ -39,10 +39,36 @@ public sealed record SmuApplyResult(
 public sealed class PawnIoOptionalService
 {
     public const int MinTctlC = 75, MaxTctlOpenC = 95, MaxTctlLidClosedC = 82;
-    public const int MinStapmW = 10, MaxStapmOpenW = 25, MaxStapmLidClosedW = 18;
-    public const int MinSlowW = 10, MaxSlowOpenW = 28, MaxSlowLidClosedW = 20;
+    public const int MinStapmW = 10, MaxStapmOpenW = 30, MaxStapmLidClosedW = 18;
+    public const int MinSlowW = 10, MaxSlowOpenW = 32, MaxSlowLidClosedW = 20;
     public const int MinFastW = 12, MaxFastOpenW = 35, MaxFastLidClosedW = 22;
-    public const int MinSkinC = 40, MaxSkinOpenC = 50, MaxSkinLidClosedC = 46;
+    public const int MinSkinC = 40, MaxSkinOpenC = 60, MaxSkinLidClosedC = 46;
+
+    // Limites de referência padrão de fábrica (acima disso exige termo de ciência)
+    public const int SafeRefTctlC = 88;
+    public const int SafeRefStapmW = 25;
+    public const int SafeRefSlowW = 28;
+    public const int SafeRefFastW = 30;
+    public const int SafeRefSkinC = 50;
+
+    public static List<string> GetExceededSafeLimits(int tctlC, int stapmW, int slowW, int fastW, int skinC)
+    {
+        var list = new List<string>();
+        if (tctlC > SafeRefTctlC) list.Add($"Limite de Temperatura ({tctlC} °C > {SafeRefTctlC} °C)");
+        if (stapmW > SafeRefStapmW) list.Add($"Potência Contínua ({stapmW} W > {SafeRefStapmW} W)");
+        if (slowW > SafeRefSlowW) list.Add($"Potência Média ({slowW} W > {SafeRefSlowW} W)");
+        if (fastW > SafeRefFastW) list.Add($"Pico Curto ({fastW} W > {SafeRefFastW} W)");
+        if (skinC > SafeRefSkinC) list.Add($"Temperatura da Carcaça ({skinC} °C > {SafeRefSkinC} °C)");
+        return list;
+    }
+
+    public static List<string> GetExceededAdaptiveSafeLimits(int targetTempC, int maxPowerW)
+    {
+        var list = new List<string>();
+        if (targetTempC > SafeRefTctlC) list.Add($"Temperatura Desejada ({targetTempC} °C > {SafeRefTctlC} °C)");
+        if (maxPowerW > SafeRefStapmW) list.Add($"Máximo SMU Opcional ({maxPowerW} W > {SafeRefStapmW} W)");
+        return list;
+    }
 
     private const uint GENERIC_READ = 0x80000000;
     private const uint GENERIC_WRITE = 0x40000000;

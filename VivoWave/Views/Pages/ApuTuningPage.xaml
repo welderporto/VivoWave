@@ -93,14 +93,43 @@
                         <Slider x:Name="AdaptiveMinPowerSlider" Grid.Row="3" Grid.Column="1" Minimum="10" Maximum="18" TickFrequency="1" IsSnapToTickEnabled="True" Value="12" Margin="8,4" ValueChanged="AdaptiveSlider_ValueChanged" />
                         <TextBlock x:Name="AdaptiveMinPowerLabel" Grid.Row="3" Grid.Column="2" Text="12 W" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
 
-                        <TextBlock x:Name="AdaptiveMaxPowerPrompt" Grid.Row="4" Grid.Column="0" Text="Máximo SMU Opcional (15–25 W):" VerticalAlignment="Center" Margin="0,6" />
-                        <Slider x:Name="AdaptiveMaxPowerSlider" Grid.Row="4" Grid.Column="1" Minimum="15" Maximum="25" TickFrequency="1" IsSnapToTickEnabled="True" Value="25" Margin="8,4" ValueChanged="AdaptiveSlider_ValueChanged" />
+                        <TextBlock x:Name="AdaptiveMaxPowerPrompt" Grid.Row="4" Grid.Column="0" Text="Máximo SMU Opcional (15–30 W):" VerticalAlignment="Center" Margin="0,6" />
+                        <Slider x:Name="AdaptiveMaxPowerSlider" Grid.Row="4" Grid.Column="1" Minimum="15" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True" Value="25" Margin="8,4" ValueChanged="AdaptiveSlider_ValueChanged" />
                         <TextBlock x:Name="AdaptiveMaxPowerLabel" Grid.Row="4" Grid.Column="2" Text="25 W" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
 
                         <TextBlock Grid.Row="5" Grid.Column="0" Text="Intervalo de Verificação (2–10 s):" VerticalAlignment="Center" Margin="0,6" />
                         <Slider x:Name="AdaptiveIntervalSlider" Grid.Row="5" Grid.Column="1" Minimum="2" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" Value="3" Margin="8,4" ValueChanged="AdaptiveSlider_ValueChanged" />
                         <TextBlock x:Name="AdaptiveIntervalLabel" Grid.Row="5" Grid.Column="2" Text="3 s" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
                     </Grid>
+
+                    <Border x:Name="AdaptiveHighPowerWarningCard"
+                            Visibility="Collapsed"
+                            Background="{DynamicResource VivoWarnBgBrush}"
+                            BorderBrush="{DynamicResource VivoWarnBorderBrush}"
+                            BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,10,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <ui:SymbolIcon Symbol="Warning24" Foreground="#FBBF24" FontSize="20" Margin="0,2,10,0" VerticalAlignment="Top" />
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="Atenção: valores acima do padrão de segurança" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                                <TextBlock x:Name="AdaptiveExceededText" Text="" FontSize="12" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource VivoPrimaryTextBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                <TextBlock Text="Riscos a longo prazo: operar continuamente acima da faixa padrão segura pode acelerar o desgaste da pasta térmica, sobrecarregar o VRM e a bateria (inclusive com descarga na tomada), aquecer a carcaça e causar cortes bruscos de desempenho ou desligamentos por proteção, reduzindo a vida útil do notebook. O VivoWave não se responsabiliza por danos ou instabilidade decorrentes desse uso."
+                                           Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0" />
+                                <TextBlock x:Name="AdaptiveDeviceIdText" Text="" FontSize="11.5" FontFamily="Consolas"
+                                           Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                <CheckBox x:Name="AdaptiveHighPowerRiskCheck" Margin="0,8,0,0" VerticalContentAlignment="Top"
+                                          Checked="HighPowerRiskCheck_Changed" Unchecked="HighPowerRiskCheck_Changed">
+                                    <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource VivoPrimaryTextBrush}"
+                                               Text="Li os riscos a longo prazo, sei que o VivoWave não se responsabiliza e concordo em registrar o ID deste dispositivo no banco de segurança ao usar valores acima da faixa padrão." />
+                                </CheckBox>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
 
                     <ui:Button Content="Salvar parâmetros do Modo Adaptativo" Margin="0,10,0,0" Click="SaveAdaptive_Click" />
                 </StackPanel>
@@ -218,20 +247,20 @@
                             <Slider x:Name="PawnTctlSlider" Grid.Row="0" Grid.Column="1" Minimum="75" Maximum="95" TickFrequency="1" IsSnapToTickEnabled="True" Value="85" Margin="8,4" ValueChanged="PawnSlider_ValueChanged" />
                             <TextBlock x:Name="PawnTctlLabel" Grid.Row="0" Grid.Column="2" Text="85 °C" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
 
-                            <TextBlock x:Name="PawnStapmPrompt" Grid.Row="1" Grid.Column="0" Text="Potência Contínua (10–25 W):" VerticalAlignment="Center" Margin="0,6" />
-                            <Slider x:Name="PawnStapmSlider" Grid.Row="1" Grid.Column="1" Minimum="10" Maximum="25" TickFrequency="1" IsSnapToTickEnabled="True" Value="20" Margin="8,4" ValueChanged="PawnSlider_ValueChanged" />
+                            <TextBlock x:Name="PawnStapmPrompt" Grid.Row="1" Grid.Column="0" Text="Potência Contínua (10–30 W):" VerticalAlignment="Center" Margin="0,6" />
+                            <Slider x:Name="PawnStapmSlider" Grid.Row="1" Grid.Column="1" Minimum="10" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True" Value="20" Margin="8,4" ValueChanged="PawnSlider_ValueChanged" />
                             <TextBlock x:Name="PawnStapmLabel" Grid.Row="1" Grid.Column="2" Text="20 W" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
 
-                            <TextBlock x:Name="PawnSlowPrompt" Grid.Row="2" Grid.Column="0" Text="Potência Média (10–28 W):" VerticalAlignment="Center" Margin="0,6" />
-                            <Slider x:Name="PawnSlowSlider" Grid.Row="2" Grid.Column="1" Minimum="10" Maximum="28" TickFrequency="1" IsSnapToTickEnabled="True" Value="22" Margin="8,4" ValueChanged="PawnSlider_ValueChanged" />
+                            <TextBlock x:Name="PawnSlowPrompt" Grid.Row="2" Grid.Column="0" Text="Potência Média (10–32 W):" VerticalAlignment="Center" Margin="0,6" />
+                            <Slider x:Name="PawnSlowSlider" Grid.Row="2" Grid.Column="1" Minimum="10" Maximum="32" TickFrequency="1" IsSnapToTickEnabled="True" Value="22" Margin="8,4" ValueChanged="PawnSlider_ValueChanged" />
                             <TextBlock x:Name="PawnSlowLabel" Grid.Row="2" Grid.Column="2" Text="22 W" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
 
                             <TextBlock x:Name="PawnFastPrompt" Grid.Row="3" Grid.Column="0" Text="Potência de Pico Curto (12–35 W):" VerticalAlignment="Center" Margin="0,6" />
                             <Slider x:Name="PawnFastSlider" Grid.Row="3" Grid.Column="1" Minimum="12" Maximum="35" TickFrequency="1" IsSnapToTickEnabled="True" Value="25" Margin="8,4" ValueChanged="PawnSlider_ValueChanged" />
                             <TextBlock x:Name="PawnFastLabel" Grid.Row="3" Grid.Column="2" Text="25 W" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
 
-                            <TextBlock x:Name="PawnSkinPrompt" Grid.Row="4" Grid.Column="0" Text="Temperatura da Carcaça (40–50 °C):" VerticalAlignment="Center" Margin="0,6" />
-                            <Slider x:Name="PawnSkinSlider" Grid.Row="4" Grid.Column="1" Minimum="40" Maximum="50" TickFrequency="1" IsSnapToTickEnabled="True" Value="48" Margin="8,4" ValueChanged="PawnSlider_ValueChanged" />
+                            <TextBlock x:Name="PawnSkinPrompt" Grid.Row="4" Grid.Column="0" Text="Temperatura da Carcaça (40–60 °C):" VerticalAlignment="Center" Margin="0,6" />
+                            <Slider x:Name="PawnSkinSlider" Grid.Row="4" Grid.Column="1" Minimum="40" Maximum="60" TickFrequency="1" IsSnapToTickEnabled="True" Value="48" Margin="8,4" ValueChanged="PawnSlider_ValueChanged" />
                             <TextBlock x:Name="PawnSkinLabel" Grid.Row="4" Grid.Column="2" Text="48 °C" FontWeight="SemiBold" VerticalAlignment="Center" HorizontalAlignment="Right" />
 
                             <TextBlock Grid.Row="5" Grid.Column="0" Text="Intervalo de Reaplicação (10–60 s):" VerticalAlignment="Center" Margin="0,6" />
@@ -245,6 +274,35 @@
                                 <ComboBoxItem x:Name="PawnBiasMaxPerfItem" Content="Priorizar Desempenho" Tag="MaxPerformance" />
                             </ComboBox>
                         </Grid>
+
+                        <Border x:Name="PawnHighPowerWarningCard"
+                                Visibility="Collapsed"
+                                Background="{DynamicResource VivoWarnBgBrush}"
+                                BorderBrush="{DynamicResource VivoWarnBorderBrush}"
+                                BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,10,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ui:SymbolIcon Symbol="Warning24" Foreground="#FBBF24" FontSize="20" Margin="0,2,10,0" VerticalAlignment="Top" />
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="Atenção: valores acima do padrão de segurança" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                                    <TextBlock x:Name="PawnExceededText" Text="" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource VivoPrimaryTextBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                    <TextBlock Text="Riscos a longo prazo: manter potência contínua, média, pico curto ou temperatura acima do padrão de fábrica pode acelerar o ressecamento da pasta térmica, sobrecarregar o VRM e a bateria (inclusive descarregando na tomada), aquecer o chassi e causar quedas de clock ou reinicializações súbitas, diminuindo a vida útil dos componentes. O VivoWave não se responsabiliza por danos ao equipamento."
+                                               Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0" />
+                                    <TextBlock x:Name="PawnDeviceIdText" Text="" FontSize="11.5" FontFamily="Consolas"
+                                               Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                    <CheckBox x:Name="PawnHighPowerRiskCheck" Margin="0,8,0,0" VerticalContentAlignment="Top"
+                                              Checked="HighPowerRiskCheck_Changed" Unchecked="HighPowerRiskCheck_Changed">
+                                        <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource VivoPrimaryTextBrush}"
+                                                   Text="Li os riscos a longo prazo, sei que o VivoWave não se responsabiliza e concordo em registrar o ID deste dispositivo no banco de segurança ao usar valores acima da faixa padrão." />
+                                    </CheckBox>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
 
                         <WrapPanel Margin="0,10,0,0">
                             <ui:Button x:Name="ApplySmuNowButton" Content="Aplicar limites agora" Appearance="Primary" Margin="0,0,8,0" Click="ApplySmuNow_Click" />

@@ -166,6 +166,9 @@ public sealed class AppConfig
     public WindowsPowerBaseline? BaselineSnapshot { get; set; }
 
     public string AnonymousInstallationId { get; set; } = string.Empty;
+    public string DeviceSignatureId { get; set; } = string.Empty;
+    public bool HighPowerRiskAccepted { get; set; } = false;
+    public DateTime? HighPowerRiskAcceptedAtUtc { get; set; }
     public bool TermsAccepted { get; set; } = false;
     public string TermsAcceptedVersion { get; set; } = string.Empty;
     public DateTime? TermsAcceptedAtUtc { get; set; }

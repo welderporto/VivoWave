@@ -1,7 +1,9 @@
 using System.Net.Http;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.Win32;
 
 namespace VivoWave.Services;
 
@@ -56,6 +58,77 @@ public sealed class SupabaseTelemetryService : IDisposable
             _config.Current.AnonymousInstallationId = created.ToString();
         }
         return created;
+    }
+
+    public string GetOrCreateDeviceSignatureId()
+    {
+        string existing = _config.Current.DeviceSignatureId;
+        if (!string.IsNullOrWhiteSpace(existing))
+            return existing;
+
+        string machineGuid = string.Empty;
+        try
+        {
+            using var key = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64)
+                .OpenSubKey(@"SOFTWARE\Microsoft\Cryptography");
+            machineGuid = key?.GetValue("MachineGuid")?.ToString()?.Trim() ?? string.Empty;
+        }
+        catch { }
+
+        string seed = !string.IsNullOrWhiteSpace(machineGuid)
+            ? $"VivoWaveDevice:{machineGuid}|{_hardware.RawModel}"
+            : $"VivoWaveInstall:{GetOrCreateInstallationId()}";
+
+        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(seed));
+        string computed = $"VW-{Convert.ToHexString(hash)[..24]}";
+
+        try
+        {
+            _config.Update(c => c.DeviceSignatureId = computed);
+        }
+        catch
+        {
+            _config.Current.DeviceSignatureId = computed;
+        }
+
+        return computed;
+    }
+
+    public Task<bool> ReportHighPowerOverrideAsync(
+        string action,
+        IReadOnlyList<string> exceededLimits,
+        SmuSafeLimits? smuLimits = null,
+        int? adaptiveTargetTempC = null,
+        int? adaptiveMaxPowerW = null,
+        CancellationToken ct = default)
+    {
+        var payload = new Dictionary<string, object?>
+        {
+            ["source"] = "apu_high_power_override",
+            ["action"] = Truncate(action, 64) ?? "applied",
+            ["device_id"] = GetOrCreateDeviceSignatureId(),
+            ["installation_id"] = GetOrCreateInstallationId().ToString(),
+            ["signed_disclaimer"] = _config.Current.HighPowerRiskAccepted,
+            ["signed_at_utc"] = (_config.Current.HighPowerRiskAcceptedAtUtc ?? DateTime.UtcNow).ToString("O"),
+            ["exceeded_limits"] = exceededLimits
+        };
+
+        if (smuLimits is not null)
+        {
+            payload["tctl_c"] = smuLimits.TctlTempC;
+            payload["stapm_w"] = smuLimits.StapmW;
+            payload["slow_ppt_w"] = smuLimits.SlowPptW;
+            payload["fast_ppt_w"] = smuLimits.FastPptW;
+            payload["apu_skin_temp_c"] = smuLimits.ApuSkinTempC;
+            payload["power_bias"] = smuLimits.PowerBias;
+        }
+
+        if (adaptiveTargetTempC is int at)
+            payload["adaptive_target_temp_c"] = at;
+        if (adaptiveMaxPowerW is int ap)
+            payload["adaptive_max_power_w"] = ap;
+
+        return SendEventAsync("hardware_report", payload, bypassOptInCheck: true, ct: ct);
     }
 
     public static string SanitizeText(string? input, int maxLength)

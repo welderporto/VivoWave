@@ -144,8 +144,32 @@ public sealed class AppState : IDisposable
                 ["atk_connected"] = AtkAcpi.IsDriverConnected(),
                 ["pawn_installed"] = PawnIo.IsPawnIoInstalled(),
                 ["exclusive_mode"] = IsExclusiveModeActive,
-                ["has_paused_asus"] = AsusServices.HasPausedMyAsusServices()
+                ["has_paused_asus"] = AsusServices.HasPausedMyAsusServices(),
+                ["device_id"] = SupabaseTelemetry.GetOrCreateDeviceSignatureId(),
+                ["high_power_signed"] = Config.Current.HighPowerRiskAccepted
             });
+        }
+
+        if (Config.Current.HighPowerRiskAccepted)
+        {
+            var cfg = Config.Current;
+            var exceeded = new List<string>();
+            if (cfg.EnablePawnIoOptional)
+                exceeded.AddRange(PawnIoOptionalService.GetExceededSafeLimits(
+                    cfg.PawnTctlCapC, cfg.PawnStapmW, cfg.PawnSlowPptW, cfg.PawnFastPptW, cfg.PawnApuSkinTempC));
+            if (cfg.AdaptiveModeEnabled)
+                exceeded.AddRange(PawnIoOptionalService.GetExceededAdaptiveSafeLimits(
+                    cfg.AdaptiveTargetTempC, cfg.AdaptiveMaxPowerW));
+
+            if (exceeded.Count > 0)
+            {
+                var smuLimits = new SmuSafeLimits(
+                    cfg.PawnTctlCapC, cfg.PawnStapmW, cfg.PawnSlowPptW,
+                    cfg.PawnFastPptW, cfg.PawnApuSkinTempC, cfg.PawnPowerBias);
+                _ = SupabaseTelemetry.ReportHighPowerOverrideAsync(
+                    "startup_active_override", exceeded, smuLimits,
+                    cfg.AdaptiveTargetTempC, cfg.AdaptiveMaxPowerW);
+            }
         }
     }
 

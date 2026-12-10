@@ -16,7 +16,7 @@
 ![Versão](https://img.shields.io/badge/Vers%C3%A3o-1.0.1-0EA5E9?style=for-the-badge)
 ![Licença](https://img.shields.io/badge/Licen%C3%A7a-MIT-22C55E?style=for-the-badge)
 ![Driver](https://img.shields.io/badge/Sem-WinRing0-16A34A?style=for-the-badge)
-[![VirusTotal](https://img.shields.io/badge/VirusTotal-0%2F48%20v1.0.1-16A34A?style=for-the-badge)](https://www.virustotal.com/gui/file/6f946d2b337ecccad46c84a860531166c2002fd432fa9991bbfbaef98edd378c)
+[![VirusTotal](https://img.shields.io/badge/VirusTotal-0%2F53%20v1.0.1-16A34A?style=for-the-badge)](https://www.virustotal.com/gui/file/0ad986552db5bfc2df55936f2b8df86a11efbc259fbceec7c63a686cbc004de1)
 
 [Baixar Instalador (v1.0.1)](https://github.com/welderporto/VivoWave/releases/download/v1.0.1/VivoWave-Setup-1.0.1.exe) · [Código-Fonte (.zip)](https://github.com/welderporto/VivoWave/releases/download/v1.0.1/VivoWave-1.0.1-source.zip) · [Release Oficial](https://github.com/welderporto/VivoWave/releases)
 
@@ -132,15 +132,15 @@ Para prosseguir com a instalação:
   </tr>
 </table>
 
-### Verificação de Segurança no VirusTotal (0 / 48 — v1.0.1)
+### Verificação de Segurança no VirusTotal (0 / 53 — v1.0.1)
 
-O instalador oficial da versão **1.0.1** (`VivoWave-Setup-1.0.1.exe`) foi analisado por **48 antivírus** no VirusTotal com **0 detecções**.
+O instalador oficial da versão **1.0.1** (`VivoWave-Setup-1.0.1.exe`) foi analisado por **53 antivírus** no VirusTotal com **0 detecções**.
 
-- **SHA-256 (v1.0.1):** `6f946d2b337ecccad46c84a860531166c2002fd432fa9991bbfbaef98edd378c`
-- **Relatório completo da v1.0.1:** [Abrir análise oficial no VirusTotal](https://www.virustotal.com/gui/file/6f946d2b337ecccad46c84a860531166c2002fd432fa9991bbfbaef98edd378c)
+- **SHA-256 (v1.0.1):** `0ad986552db5bfc2df55936f2b8df86a11efbc259fbceec7c63a686cbc004de1`
+- **Relatório completo da v1.0.1:** [Abrir análise oficial no VirusTotal](https://www.virustotal.com/gui/file/0ad986552db5bfc2df55936f2b8df86a11efbc259fbceec7c63a686cbc004de1)
 
 <p align="center">
-  <img src="docs/screenshots/virustotal-audit.png" alt="VirusTotal — 0 de 48 detecções para VivoWave-Setup-1.0.1.exe" width="820" />
+  <img src="docs/screenshots/virustotal-audit.png" alt="VirusTotal — 0 de 53 detecções para VivoWave-Setup-1.0.1.exe" width="820" />
 </p>
 
 ---
@@ -173,7 +173,7 @@ O código-fonte completo empacotado também está disponível na aba **Releases*
 - **1.0.1:** correções pontuais.
   - Corrigida a janela vazia ao clicar em **Ativar Controle Completo** (e no aviso ao sair): os diálogos agora têm tamanho fixo e abrem centralizados na tela.
   - Proteção térmica de emergência e limites de temperatura da aba **Processador** ampliados de 88 °C para 95 °C (saída da proteção em 85 °C).
-  - Pico curto de potência (Fast PPT) liberado até 35 W na tomada (tampa fechada continua limitada a 22 W).
+  - Potência contínua (STAPM) liberada até 30 W, potência média (Slow PPT) até 32 W, pico curto (Fast PPT) até 35 W e temperatura da carcaça até 60 °C na tomada (com aviso obrigatório de riscos a longo prazo, isenção de responsabilidade e registro do ID do dispositivo ao ultrapassar a faixa padrão segura; tampa fechada continua protegida).
   - Aba **Bateria** agora informa o motivo quando a carga está pausada pelo limite ou quando a bateria descarrega mesmo na tomada.
 - **1.0.0:**
   - **Painel Início e Telemetria Win32 Direta:** medidores circulares (gauges), mini-gráficos (sparklines), selos ao vivo, suporte à 2ª ventoinha GPU (`0x00110014`), ícone dinâmico de temperatura ou bateria na bandeja do relógio e **Modo Economia Extrema / Apresentação em 1 clique** com `GetSystemTimes`, `CallNtPowerInformation`, `IOCTL_BATTERY_QUERY_STATUS` e PDH sem polling WMI periódico.
@@ -226,7 +226,7 @@ O desenvolvimento do VivoWave contou com estudo técnico e inspiração direta n
 ## Versionamento
 
 - `1.0.0`: lançamento oficial inicial.
-- `1.0.1`: correções de diálogos, limites térmicos de 95 °C, pico de 35 W e aviso de carga pausada.
+- `1.0.1`: correções de diálogos, limites até 95 °C / 30 W / 32 W / 35 W / 60 °C com termo de responsabilidade e registro de dispositivo, e aviso de carga pausada.
 - `1.1.0`, `1.2.0`, `1.3.0`, ...: novas funcionalidades, suporte expandido de hardware e melhorias maiores.
 - `1.0.1`, `1.0.2`, ...: correções pequenas e ajustes pontuais.
 

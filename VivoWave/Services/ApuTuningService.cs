@@ -62,7 +62,7 @@ public sealed class ApuTuningService : IDisposable
     {
         if (_cts is not null) return;
         _currentAdaptiveFreqMhz = Math.Clamp(_config.Current.AdaptiveMaxFreqMhz, 2400, 4500);
-        _currentAdaptivePowerW = Math.Clamp(_config.Current.AdaptiveMaxPowerW, 12, 25);
+        _currentAdaptivePowerW = Math.Clamp(_config.Current.AdaptiveMaxPowerW, 12, PawnIoOptionalService.MaxStapmOpenW);
         _externalMonitor.LidStateChanged += OnLidStateChanged;
         _cts = new CancellationTokenSource();
         _loopTask = Task.Run(() => ControlLoopAsync(_cts.Token));
@@ -145,13 +145,21 @@ public sealed class ApuTuningService : IDisposable
                         var (ready, _) = _pawnIo.IsReadyToExecute(cfg.EnablePawnIoOptional, cfg.PawnRyzenSmuBinPath);
                         if (ready)
                         {
-                            var limits = new SmuSafeLimits(
-                                cfg.PawnTctlCapC,
-                                cfg.PawnStapmW,
-                                cfg.PawnSlowPptW,
-                                cfg.PawnFastPptW,
-                                cfg.PawnApuSkinTempC,
-                                cfg.PawnPowerBias);
+                            var limits = cfg.HighPowerRiskAccepted
+                                ? new SmuSafeLimits(
+                                    cfg.PawnTctlCapC,
+                                    cfg.PawnStapmW,
+                                    cfg.PawnSlowPptW,
+                                    cfg.PawnFastPptW,
+                                    cfg.PawnApuSkinTempC,
+                                    cfg.PawnPowerBias)
+                                : new SmuSafeLimits(
+                                    Math.Min(cfg.PawnTctlCapC, PawnIoOptionalService.SafeRefTctlC),
+                                    Math.Min(cfg.PawnStapmW, PawnIoOptionalService.SafeRefStapmW),
+                                    Math.Min(cfg.PawnSlowPptW, PawnIoOptionalService.SafeRefSlowW),
+                                    Math.Min(cfg.PawnFastPptW, PawnIoOptionalService.SafeRefFastW),
+                                    Math.Min(cfg.PawnApuSkinTempC, PawnIoOptionalService.SafeRefSkinC),
+                                    cfg.PawnPowerBias);
                             var res = _pawnIo.ApplySafeLimits(limits, isAutoReapply: true, cfg.EnablePawnIoOptional, cfg.PawnRyzenSmuBinPath);
                             SetStatus($"Reaplicação SMU ({interval}s): {res.Summary}");
                         }
@@ -217,7 +225,8 @@ public sealed class ApuTuningService : IDisposable
         }
 
         double cpuPct = snap.CpuUsagePct ?? 0;
-        int targetTemp = Math.Clamp(cfg.AdaptiveTargetTempC, 70, 95);
+        int targetTempMax = cfg.HighPowerRiskAccepted ? 95 : PawnIoOptionalService.SafeRefTctlC;
+        int targetTemp = Math.Clamp(cfg.AdaptiveTargetTempC, 70, targetTempMax);
         int minFreq = Math.Clamp(cfg.AdaptiveMinFreqMhz, 1600, 3000);
         int maxFreq = Math.Clamp(cfg.AdaptiveMaxFreqMhz, 2400, 4500);
         if (maxFreq < minFreq) maxFreq = minFreq;
@@ -273,8 +282,9 @@ public sealed class ApuTuningService : IDisposable
         var (pawnReady, _) = _pawnIo.IsReadyToExecute(cfg.EnablePawnIoOptional, cfg.PawnRyzenSmuBinPath);
         if (pawnReady)
         {
+            int maxAllowedW = cfg.HighPowerRiskAccepted ? PawnIoOptionalService.MaxStapmOpenW : PawnIoOptionalService.SafeRefStapmW;
             int minW = Math.Clamp(cfg.AdaptiveMinPowerW, 10, 18);
-            int maxW = Math.Clamp(Math.Max(cfg.AdaptiveMaxPowerW, minW), 15, 25);
+            int maxW = Math.Clamp(Math.Max(cfg.AdaptiveMaxPowerW, minW), 15, maxAllowedW);
             _currentAdaptivePowerW = Math.Clamp(_currentAdaptivePowerW, minW, maxW);
 
             if (temp >= targetTemp + 1.5)
@@ -284,11 +294,11 @@ public sealed class ApuTuningService : IDisposable
 
             int w = _currentAdaptivePowerW;
             var smuLimits = new SmuSafeLimits(
-                Math.Clamp(targetTemp + 3, 75, 90),
+                Math.Clamp(targetTemp + 3, 75, cfg.HighPowerRiskAccepted ? PawnIoOptionalService.MaxTctlOpenC : PawnIoOptionalService.SafeRefTctlC),
                 w,
-                Math.Min(w + 3, 28),
-                Math.Min(w + 5, 30),
-                cfg.PawnApuSkinTempC,
+                Math.Min(w + 3, cfg.HighPowerRiskAccepted ? PawnIoOptionalService.MaxSlowOpenW : PawnIoOptionalService.SafeRefSlowW),
+                Math.Min(w + 5, cfg.HighPowerRiskAccepted ? PawnIoOptionalService.MaxFastOpenW : PawnIoOptionalService.SafeRefFastW),
+                cfg.HighPowerRiskAccepted ? cfg.PawnApuSkinTempC : Math.Min(cfg.PawnApuSkinTempC, PawnIoOptionalService.SafeRefSkinC),
                 "Auto");
             _pawnIo.ApplySafeLimits(smuLimits, isAutoReapply: true, cfg.EnablePawnIoOptional, cfg.PawnRyzenSmuBinPath);
             smuNote = $"OS + PawnIO SMU ({w}W)";

@@ -73,9 +73,13 @@ public partial class ApuTuningPage : Page
         SmuBinPathBox.Text = cfg.PawnRyzenSmuBinPath;
         PawnReapplySlider.Value = Math.Clamp(cfg.PawnReapplySec, 10, 60);
 
+        AdaptiveHighPowerRiskCheck.IsChecked = cfg.HighPowerRiskAccepted;
+        PawnHighPowerRiskCheck.IsChecked = cfg.HighPowerRiskAccepted;
+
         ApplyLidLimitsToUi();
         RefreshPawnUiState();
         ApplyTechVisibility();
+        UpdateHighPowerWarnings();
         _loading = false;
     }
 
@@ -211,6 +215,112 @@ public partial class ApuTuningPage : Page
         PawnFastLabel.Text = $"{(int)PawnFastSlider.Value} W";
         PawnSkinLabel.Text = $"{(int)PawnSkinSlider.Value} °C";
         PawnReapplyLabel.Text = $"{(int)PawnReapplySlider.Value} s";
+        UpdateHighPowerWarnings();
+    }
+
+    private List<string> GetCurrentAdaptiveExceeded() =>
+        PawnIoOptionalService.GetExceededAdaptiveSafeLimits(
+            (int)AdaptiveTempSlider.Value,
+            (int)AdaptiveMaxPowerSlider.Value);
+
+    private List<string> GetCurrentPawnExceeded() =>
+        PawnIoOptionalService.GetExceededSafeLimits(
+            (int)PawnTctlSlider.Value,
+            (int)PawnStapmSlider.Value,
+            (int)PawnSlowSlider.Value,
+            (int)PawnFastSlider.Value,
+            (int)PawnSkinSlider.Value);
+
+    private void UpdateHighPowerWarnings()
+    {
+        if (AdaptiveHighPowerWarningCard is null || PawnHighPowerWarningCard is null) return;
+
+        string deviceId = AppState.Instance.SupabaseTelemetry.GetOrCreateDeviceSignatureId();
+
+        var adaptiveExceeded = GetCurrentAdaptiveExceeded();
+        if (adaptiveExceeded.Count > 0)
+        {
+            AdaptiveExceededText.Text = $"Acima do padrão: {string.Join(", ", adaptiveExceeded)}.";
+            AdaptiveDeviceIdText.Text = $"ID do dispositivo para registro: {deviceId}";
+            AdaptiveHighPowerWarningCard.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            AdaptiveHighPowerWarningCard.Visibility = Visibility.Collapsed;
+        }
+
+        var pawnExceeded = GetCurrentPawnExceeded();
+        if (pawnExceeded.Count > 0)
+        {
+            PawnExceededText.Text = $"Acima do padrão: {string.Join(", ", pawnExceeded)}.";
+            PawnDeviceIdText.Text = $"ID do dispositivo para registro: {deviceId}";
+            PawnHighPowerWarningCard.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            PawnHighPowerWarningCard.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void HighPowerRiskCheck_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        bool isChecked = (sender as System.Windows.Controls.CheckBox)?.IsChecked == true;
+
+        _loading = true;
+        AdaptiveHighPowerRiskCheck.IsChecked = isChecked;
+        PawnHighPowerRiskCheck.IsChecked = isChecked;
+        _loading = false;
+
+        string deviceId = AppState.Instance.SupabaseTelemetry.GetOrCreateDeviceSignatureId();
+        AppState.Instance.Config.Update(c =>
+        {
+            c.DeviceSignatureId = deviceId;
+            c.HighPowerRiskAccepted = isChecked;
+            c.HighPowerRiskAcceptedAtUtc = isChecked ? DateTime.UtcNow : c.HighPowerRiskAcceptedAtUtc;
+        });
+
+        if (isChecked)
+        {
+            var combined = GetCurrentAdaptiveExceeded()
+                .Concat(GetCurrentPawnExceeded())
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+            if (combined.Count > 0)
+            {
+                var currentLimits = new SmuSafeLimits(
+                    (int)PawnTctlSlider.Value,
+                    (int)PawnStapmSlider.Value,
+                    (int)PawnSlowSlider.Value,
+                    (int)PawnFastSlider.Value,
+                    (int)PawnSkinSlider.Value,
+                    (PawnBiasCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "Auto");
+                _ = AppState.Instance.SupabaseTelemetry.ReportHighPowerOverrideAsync(
+                    "disclaimer_signed",
+                    combined,
+                    currentLimits,
+                    (int)AdaptiveTempSlider.Value,
+                    (int)AdaptiveMaxPowerSlider.Value);
+            }
+            StatusText.Text = $"Ciência de responsabilidade confirmada e ID do dispositivo ({deviceId}) vinculado.";
+        }
+        else
+        {
+            StatusText.Text = "Termo para limites acima do padrão desmarcado.";
+        }
+    }
+
+    private bool EnsureHighPowerConsent(IReadOnlyList<string> exceeded)
+    {
+        if (exceeded.Count == 0)
+            return true;
+
+        UpdateHighPowerWarnings();
+        if (AppState.Instance.Config.Current.HighPowerRiskAccepted)
+            return true;
+
+        StatusText.Text = "Atenção: você selecionou valores acima do padrão de segurança. Marque a caixa de ciência dos riscos a longo prazo e responsabilidade antes de salvar ou aplicar.";
+        return false;
     }
 
     private void RefreshPawnUiState()
@@ -276,7 +386,32 @@ public partial class ApuTuningPage : Page
     {
         if (_loading) return;
         bool on = AdaptiveToggle.IsChecked == true;
-        SaveAdaptiveParams(enableState: on);
+        var exceeded = GetCurrentAdaptiveExceeded();
+        if (on && !EnsureHighPowerConsent(exceeded))
+        {
+            _loading = true;
+            AdaptiveToggle.IsChecked = false;
+            _loading = false;
+            return;
+        }
+
+        if (!on && !EnsureHighPowerConsent(exceeded))
+        {
+            SaveAdaptiveParams(enableState: false, skipHighPowerIfUnsigned: true);
+            StatusText.Text = "Modo Adaptativo desativado.";
+            return;
+        }
+
+        SaveAdaptiveParams(enableState: on, skipHighPowerIfUnsigned: false);
+        if (on && exceeded.Count > 0)
+        {
+            _ = AppState.Instance.SupabaseTelemetry.ReportHighPowerOverrideAsync(
+                "adaptive_enabled",
+                exceeded,
+                null,
+                (int)AdaptiveTempSlider.Value,
+                (int)AdaptiveMaxPowerSlider.Value);
+        }
         StatusText.Text = on
             ? "Modo Adaptativo ativado (ajustando automaticamente conforme temperatura)."
             : "Modo Adaptativo desativado.";
@@ -284,11 +419,24 @@ public partial class ApuTuningPage : Page
 
     private void SaveAdaptive_Click(object sender, RoutedEventArgs e)
     {
-        SaveAdaptiveParams(enableState: AdaptiveToggle.IsChecked == true);
+        var exceeded = GetCurrentAdaptiveExceeded();
+        if (!EnsureHighPowerConsent(exceeded))
+            return;
+
+        SaveAdaptiveParams(enableState: AdaptiveToggle.IsChecked == true, skipHighPowerIfUnsigned: false);
+        if (exceeded.Count > 0)
+        {
+            _ = AppState.Instance.SupabaseTelemetry.ReportHighPowerOverrideAsync(
+                "adaptive_saved",
+                exceeded,
+                null,
+                (int)AdaptiveTempSlider.Value,
+                (int)AdaptiveMaxPowerSlider.Value);
+        }
         StatusText.Text = "Parâmetros do Modo Adaptativo salvos.";
     }
 
-    private void SaveAdaptiveParams(bool enableState)
+    private void SaveAdaptiveParams(bool enableState, bool skipHighPowerIfUnsigned)
     {
         bool lidClosed = AppState.Instance.ExternalMonitor.IsLidClosed;
         int maxPowerCap = lidClosed ? PawnIoOptionalService.MaxStapmLidClosedW : PawnIoOptionalService.MaxStapmOpenW;
@@ -299,6 +447,12 @@ public partial class ApuTuningPage : Page
         int maxP = Math.Clamp(Math.Max((int)AdaptiveMaxPowerSlider.Value, minP), 15, maxPowerCap);
         int maxPToSave = PreserveOpenPref(lidClosed, maxP, PawnIoOptionalService.MaxStapmLidClosedW, AppState.Instance.Config.Current.AdaptiveMaxPowerW);
         int interval = Math.Clamp((int)AdaptiveIntervalSlider.Value, 2, 10);
+
+        if (skipHighPowerIfUnsigned)
+        {
+            temp = Math.Min(temp, PawnIoOptionalService.SafeRefTctlC);
+            maxPToSave = Math.Min(maxPToSave, PawnIoOptionalService.SafeRefStapmW);
+        }
 
         AppState.Instance.Config.Update(c =>
         {
@@ -481,13 +635,28 @@ public partial class ApuTuningPage : Page
 
     private void SavePawnPrefs_Click(object sender, RoutedEventArgs e)
     {
+        var exceeded = GetCurrentPawnExceeded();
+        if (!EnsureHighPowerConsent(exceeded))
+            return;
+
         var limits = SaveAndBuildSmuLimits();
         RefreshPawnUiState();
+        if (exceeded.Count > 0)
+        {
+            _ = AppState.Instance.SupabaseTelemetry.ReportHighPowerOverrideAsync(
+                "pawn_prefs_saved",
+                exceeded,
+                limits);
+        }
         StatusText.Text = $"Preferências avançadas salvas ({limits.TctlTempC}°C / {limits.StapmW}W).";
     }
 
     private void ApplySmuNow_Click(object sender, RoutedEventArgs e)
     {
+        var exceeded = GetCurrentPawnExceeded();
+        if (!EnsureHighPowerConsent(exceeded))
+            return;
+
         var limits = SaveAndBuildSmuLimits();
         var cfg = AppState.Instance.Config.Current;
         if (cfg.EnablePawnIoOptional && AppState.Instance.PawnIo.IsPawnIoInstalled() && !AsusServicesManager.IsAdministrator())
@@ -501,6 +670,13 @@ public partial class ApuTuningPage : Page
         ActivePresetBadge.Text = "Ativo: Personalizado";
 
         var res = AppState.Instance.PawnIo.ApplySafeLimits(limits, isAutoReapply: false, cfg.EnablePawnIoOptional, cfg.PawnRyzenSmuBinPath);
+        if (res.Success && exceeded.Count > 0)
+        {
+            _ = AppState.Instance.SupabaseTelemetry.ReportHighPowerOverrideAsync(
+                "pawn_smu_applied",
+                exceeded,
+                limits);
+        }
         StatusText.Text = AppState.Instance.ShowTechnicalDetails && res.Details.Count > 0
             ? $"{res.Summary} [{string.Join("; ", res.Details)}]"
             : res.Summary;

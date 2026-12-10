@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
 
 <img src="docs/banner.png" alt="Banner do VivoWave" width="100%" />
 
@@ -16,7 +16,7 @@
 ![Versão](https://img.shields.io/badge/Vers%C3%A3o-1.0.1-0EA5E9?style=for-the-badge)
 ![Licença](https://img.shields.io/badge/Licen%C3%A7a-MIT-22C55E?style=for-the-badge)
 ![Driver](https://img.shields.io/badge/Sem-WinRing0-16A34A?style=for-the-badge)
-[![VirusTotal](https://img.shields.io/badge/VirusTotal-0%2F68%20v1.0.0-16A34A?style=for-the-badge)](https://www.virustotal.com/gui/file/6a5d35627deca422029852c93676f1c95413bdea1e35dbef25c1cb722dbf43df)
+[![VirusTotal](https://img.shields.io/badge/VirusTotal-0%2F48%20v1.0.1-16A34A?style=for-the-badge)](https://www.virustotal.com/gui/file/6f946d2b337ecccad46c84a860531166c2002fd432fa9991bbfbaef98edd378c)
 
 [Baixar Instalador (v1.0.1)](https://github.com/welderporto/VivoWave/releases/download/v1.0.1/VivoWave-Setup-1.0.1.exe) · [Código-Fonte (.zip)](https://github.com/welderporto/VivoWave/releases/download/v1.0.1/VivoWave-1.0.1-source.zip) · [Release Oficial](https://github.com/welderporto/VivoWave/releases)
 
@@ -132,15 +132,15 @@ Para prosseguir com a instalação:
   </tr>
 </table>
 
-### Verificação de Segurança no VirusTotal (0 / 68 — v1.0.0)
+### Verificação de Segurança no VirusTotal (0 / 48 — v1.0.1)
 
-O instalador oficial da versão **1.0.0** (`VivoWave-Setup-1.0.0.exe`) foi analisado por **68 antivírus** no VirusTotal com **0 detecções**.
+O instalador oficial da versão **1.0.1** (`VivoWave-Setup-1.0.1.exe`) foi analisado por **48 antivírus** no VirusTotal com **0 detecções**.
 
-- **SHA-256 (v1.0.0):** `6a5d35627deca422029852c93676f1c95413bdea1e35dbef25c1cb722dbf43df`
-- **Relatório completo da v1.0.0:** [Abrir análise oficial no VirusTotal](https://www.virustotal.com/gui/file/6a5d35627deca422029852c93676f1c95413bdea1e35dbef25c1cb722dbf43df)
+- **SHA-256 (v1.0.1):** `6f946d2b337ecccad46c84a860531166c2002fd432fa9991bbfbaef98edd378c`
+- **Relatório completo da v1.0.1:** [Abrir análise oficial no VirusTotal](https://www.virustotal.com/gui/file/6f946d2b337ecccad46c84a860531166c2002fd432fa9991bbfbaef98edd378c)
 
 <p align="center">
-  <img src="docs/screenshots/virustotal-audit.png" alt="VirusTotal — 0 de 68 detecções para VivoWave-Setup-1.0.0.exe" width="820" />
+  <img src="docs/screenshots/virustotal-audit.png" alt="VirusTotal — 0 de 48 detecções para VivoWave-Setup-1.0.1.exe" width="820" />
 </p>
 
 ---

@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Management;
+using System.Runtime.InteropServices;
+using Microsoft.Win32;
 
 namespace VivoWave.Services;
 
@@ -39,6 +40,23 @@ public sealed record SystemHardwareInfo(
 /// </summary>
 public static class HardwareInfoService
 {
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MEMORYSTATUSEX
+    {
+        public uint dwLength;
+        public uint dwMemoryLoad;
+        public ulong ullTotalPhys;
+        public ulong ullAvailPhys;
+        public ulong ullTotalPageFile;
+        public ulong ullAvailPageFile;
+        public ulong ullTotalVirtual;
+        public ulong ullAvailVirtual;
+        public ulong ullAvailExtendedVirtual;
+    }
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX lpBuffer);
+
     public static SystemHardwareInfo Detect()
     {
         string manufacturer = string.Empty;
@@ -50,60 +68,67 @@ public static class HardwareInfoService
 
         try
         {
-            using var cs = new ManagementObjectSearcher(@"root\CIMV2", "SELECT Manufacturer, Model, TotalPhysicalMemory FROM Win32_ComputerSystem");
-            foreach (ManagementObject obj in cs.Get())
-            {
-                using (obj)
-                {
-                    manufacturer = (obj["Manufacturer"]?.ToString() ?? string.Empty).Trim();
-                    rawModel = (obj["Model"]?.ToString() ?? string.Empty).Trim();
-                    if (ulong.TryParse(obj["TotalPhysicalMemory"]?.ToString(), out ulong bytes) && bytes > 0)
-                        totalRamGb = (int)Math.Max(1, Math.Round(bytes / (1024.0 * 1024.0 * 1024.0)));
-                    break;
-                }
-            }
+            var mem = new MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<MEMORYSTATUSEX>() };
+            if (GlobalMemoryStatusEx(ref mem) && mem.ullTotalPhys > 0)
+                totalRamGb = (int)Math.Max(1, Math.Round(mem.ullTotalPhys / (1024.0 * 1024.0 * 1024.0)));
         }
         catch { }
 
         try
         {
-            using var bios = new ManagementObjectSearcher(@"root\CIMV2", "SELECT SMBIOSBIOSVersion FROM Win32_BIOS");
-            foreach (ManagementObject obj in bios.Get())
+            using var biosKey = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\BIOS");
+            if (biosKey is not null)
             {
-                using (obj)
-                {
-                    biosVersion = (obj["SMBIOSBIOSVersion"]?.ToString() ?? string.Empty).Trim();
-                    break;
-                }
+                manufacturer = (biosKey.GetValue("SystemManufacturer")?.ToString() ?? string.Empty).Trim();
+                rawModel = (biosKey.GetValue("SystemProductName")?.ToString() ?? string.Empty).Trim();
+                biosVersion = (biosKey.GetValue("BIOSVersion")?.ToString() ?? string.Empty).Trim();
             }
         }
         catch { }
 
-        try
+        if (string.IsNullOrWhiteSpace(manufacturer) || string.IsNullOrWhiteSpace(rawModel))
         {
-            using var cpu = new ManagementObjectSearcher(@"root\CIMV2", "SELECT Name FROM Win32_Processor");
-            foreach (ManagementObject obj in cpu.Get())
+            try
             {
-                using (obj)
+                using var sysInfo = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\SystemInformation");
+                if (sysInfo is not null)
                 {
-                    cpuName = CleanCpuName(obj["Name"]?.ToString() ?? string.Empty);
-                    if (!string.IsNullOrWhiteSpace(cpuName)) break;
+                    if (string.IsNullOrWhiteSpace(manufacturer))
+                        manufacturer = (sysInfo.GetValue("SystemManufacturer")?.ToString() ?? string.Empty).Trim();
+                    if (string.IsNullOrWhiteSpace(rawModel))
+                        rawModel = (sysInfo.GetValue("SystemProductName")?.ToString() ?? string.Empty).Trim();
+                    if (string.IsNullOrWhiteSpace(biosVersion))
+                        biosVersion = (sysInfo.GetValue("BIOSVersion")?.ToString() ?? string.Empty).Trim();
                 }
             }
+            catch { }
+        }
+
+        try
+        {
+            using var cpuKey = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0");
+            if (cpuKey is not null)
+                cpuName = CleanCpuName(cpuKey.GetValue("ProcessorNameString")?.ToString() ?? string.Empty);
         }
         catch { }
 
         try
         {
             var gpus = new List<string>();
-            using var gpu = new ManagementObjectSearcher(@"root\CIMV2", "SELECT Name FROM Win32_VideoController");
-            foreach (ManagementObject obj in gpu.Get())
+            using var cls = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}");
+            if (cls is not null)
             {
-                using (obj)
+                foreach (string subName in cls.GetSubKeyNames())
                 {
-                    string g = (obj["Name"]?.ToString() ?? string.Empty).Trim();
-                    if (!string.IsNullOrWhiteSpace(g) && !gpus.Contains(g, StringComparer.OrdinalIgnoreCase))
-                        gpus.Add(g);
+                    if (subName.Length != 4 || !char.IsDigit(subName[0])) continue;
+                    using var sub = cls.OpenSubKey(subName);
+                    string desc = (sub?.GetValue("DriverDesc")?.ToString() ?? string.Empty).Trim();
+                    if (!string.IsNullOrWhiteSpace(desc) &&
+                        !desc.Contains("Microsoft Basic", StringComparison.OrdinalIgnoreCase) &&
+                        !gpus.Contains(desc, StringComparer.OrdinalIgnoreCase))
+                    {
+                        gpus.Add(desc);
+                    }
                 }
             }
             if (gpus.Count > 0)

@@ -21,6 +21,7 @@ try {
     New-Item -ItemType Directory -Path $pawnTarget -Force | Out-Null
     foreach ($candidate in @(
         (Join-Path $PSScriptRoot 'PawnIO\RyzenSMU.bin'),
+        (Join-Path $env:ProgramFiles 'VivoWave\PawnIO\RyzenSMU.bin'),
         (Join-Path $env:LOCALAPPDATA 'VivoWave\PawnIO\RyzenSMU.bin')
     )) {
         if (Test-Path -LiteralPath $candidate) {
@@ -30,6 +31,7 @@ try {
     }
     foreach ($candidate in @(
         (Join-Path $PSScriptRoot 'PawnIO\PawnIO_setup.exe'),
+        (Join-Path $env:ProgramFiles 'VivoWave\PawnIO\PawnIO_setup.exe'),
         (Join-Path $env:LOCALAPPDATA 'VivoWave\PawnIO\PawnIO_setup.exe'),
         (Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads\PawnIO_setup.exe')
     )) {

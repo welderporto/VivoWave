@@ -5,73 +5,151 @@
       Title="2º Plano">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="0,0,8,24">
-            <TextBlock x:Name="HeaderTitleText" Text="Apps em Segundo Plano" FontSize="24" FontWeight="SemiBold"
-                       Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,0,0,4" />
-            <TextBlock x:Name="HeaderSubtitleText"
-                       Text="Coloque programas abertos em modo de economia para reduzir aquecimento e aumentar a duração da bateria."
-                       FontSize="13" Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="0,0,0,14" TextWrapping="Wrap" />
-
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                <ui:Button Content="Atualizar lista" Appearance="Primary" Margin="0,0,8,0" Click="Refresh_Click" />
-                <ui:Button Content="Aplicar economia às regras salvas" Click="ApplyAllRules_Click" />
-            </StackPanel>
-
-            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,14">
+            <!-- Cabeçalho -->
+            <DockPanel Margin="0,0,0,14" LastChildFill="True">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <ui:Button Content="Atualizar" Margin="0,0,8,0" Click="Refresh_Click" />
+                    <ui:Button x:Name="ApplyAllRulesBtn" Content="Economizar fixados" Appearance="Primary" Click="ApplyAllRules_Click" />
+                </StackPanel>
                 <StackPanel>
-                    <TextBlock Text="Apps para Economizar Automaticamente" FontSize="15.5" FontWeight="SemiBold"
-                               Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,0,0,8" />
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                        <ui:TextBox x:Name="RuleProcBox" Width="280" PlaceholderText="Ex.: Discord, Chrome, OneDrive" Margin="0,0,8,0" />
-                        <ui:Button Content="Adicionar à Lista" Click="AddRule_Click" />
+                    <TextBlock x:Name="HeaderTitleText" Text="Apps em Segundo Plano" FontSize="24" FontWeight="SemiBold"
+                               Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,0,0,4" />
+                    <TextBlock x:Name="HeaderSubtitleText"
+                               Text="Reduza o consumo dos aplicativos abertos quando não estiverem em foco para ganhar bateria e silêncio."
+                               FontSize="13" Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Card Superior: Apps Fixados em Economia Automática (Chips) -->
+            <Border Style="{StaticResource VivoCardBorder}" Padding="14" Margin="0,0,0,14">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8" LastChildFill="True">
+                        <ui:Button x:Name="ToggleManualAddBtn" DockPanel.Dock="Right" Content="+ Digitar nome"
+                                   FontSize="12" Padding="10,4" Click="ToggleManualAdd_Click" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Apps Fixados em Economia Automática" FontSize="15" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                            <TextBlock x:Name="EmptyEcoRulesHint"
+                                       Text="Nenhum aplicativo fixado ainda — use o botão Fixar em qualquer app da lista abaixo."
+                                       FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <StackPanel x:Name="ManualAddPanel" Orientation="Horizontal" Visibility="Collapsed" Margin="0,2,0,8">
+                        <ui:TextBox x:Name="RuleProcBox" Width="260" PlaceholderText="Ex.: Discord, Chrome, OneDrive" Margin="0,0,8,0" />
+                        <ui:Button Content="Adicionar" Appearance="Primary" Click="AddRule_Click" />
                     </StackPanel>
-                    <TextBlock x:Name="EmptyEcoRulesHint"
-                               Text="Nenhum aplicativo na lista automática ainda."
-                               FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" />
-                    <ListView x:Name="EcoRulesList" MaxHeight="140" Visibility="Collapsed">
-                        <ListView.ItemTemplate>
+
+                    <ItemsControl x:Name="EcoRulesChips" Visibility="Collapsed">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{Binding ProcessName}" VerticalAlignment="Center" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource VivoPrimaryTextBrush}" />
-                                    <ui:Button Grid.Column="1" Content="Remover" Tag="{Binding}" Click="RemoveRule_Click" />
-                                </Grid>
+                                <Border Background="{DynamicResource VivoNavActiveBgBrush}"
+                                        BorderBrush="{DynamicResource VivoInfoBorderBrush}"
+                                        BorderThickness="1" CornerRadius="14" Padding="10,4" Margin="0,0,8,6">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding DisplayLabel}" FontSize="12.5" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource VivoPrimaryTextBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <ui:Button Content="×" FontSize="12" Padding="4,0" MinWidth="20" Height="20"
+                                                   BorderThickness="0" Background="Transparent"
+                                                   Tag="{Binding Rule}" ToolTip="Remover da lista automática" Click="RemoveRule_Click" />
+                                    </StackPanel>
+                                </Border>
                             </DataTemplate>
-                        </ListView.ItemTemplate>
-                    </ListView>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
             </Border>
 
-            <TextBlock Text="Aplicativos Abertos Agora (por uso de memória)" FontSize="15.5" FontWeight="SemiBold"
-                       TextWrapping="Wrap"
-                       Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,0,0,8" />
-            <ListView x:Name="ProcsList" MaxHeight="360">
-                <ListView.ItemTemplate>
+            <!-- Barra de Filtro e Busca de Apps Abertos -->
+            <DockPanel Margin="0,0,0,10" LastChildFill="True">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <CheckBox x:Name="ShowTechnicalProcsCheck" Content="Mostrar técnicos" VerticalAlignment="Center"
+                              Margin="0,0,12,0" Checked="FilterProcs_Changed" Unchecked="FilterProcs_Changed" />
+                    <ui:TextBox x:Name="SearchProcBox" Width="210" PlaceholderText="Buscar aplicativo..."
+                                TextChanged="SearchProcBox_TextChanged" />
+                </StackPanel>
+                <TextBlock Text="Aplicativos Abertos Agora" FontSize="16" FontWeight="SemiBold"
+                           VerticalAlignment="Center" Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+            </DockPanel>
+
+            <!-- Lista em Cartões Individuais com Ícone Real + RAM + Fixar + ToggleSwitch -->
+            <ItemsControl x:Name="ProcsList">
+                <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="110" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
-                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource VivoPrimaryTextBrush}" />
-                                <TextBlock Text="{Binding ExtraLabel}" Foreground="{DynamicResource VivoSecondaryTextBrush}" />
-                            </StackPanel>
-                            <TextBlock Grid.Column="1" Text="{Binding MemoryMb, StringFormat={}{0:F1} MB}"
-                                       Foreground="{DynamicResource VivoSecondaryTextBrush}"
-                                       HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0" />
-                            <StackPanel Grid.Column="2" Orientation="Horizontal">
-                                <ui:Button Content="Economizar" Appearance="Primary" Margin="0,0,6,0" Tag="{Binding}" Click="EcoOn_Click" />
-                                <ui:Button Content="Normal" Tag="{Binding}" Click="EcoOff_Click" />
-                            </StackPanel>
-                        </Grid>
+                        <Border Style="{StaticResource VivoCardBorder}" Padding="12,10" Margin="0,0,0,7">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="150" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Ícone real ou Inicial -->
+                                <Border Grid.Column="0" Width="36" Height="36" CornerRadius="8"
+                                        Background="{DynamicResource VivoNavDockBrush}"
+                                        BorderBrush="{DynamicResource VivoSurfaceBorderBrush}"
+                                        BorderThickness="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                                    <Grid>
+                                        <TextBlock Text="{Binding FallbackInitial}" FontSize="14" FontWeight="Bold"
+                                                   Foreground="{DynamicResource VivoNavActiveTextBrush}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Visibility="{Binding FallbackVisibility}" />
+                                        <Image Source="{Binding AppIcon}" Width="24" Height="24"
+                                               RenderOptions.BitmapScalingMode="HighQuality"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Visibility="{Binding IconVisibility}" />
+                                    </Grid>
+                                </Border>
+
+                                <!-- Nome + Detalhe + Badge Ativo -->
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <WrapPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding DisplayName}" FontSize="13.5" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource VivoPrimaryTextBrush}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding SubInfoText}" FontSize="11.5"
+                                                   Foreground="{DynamicResource VivoSecondaryTextBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                        <Border Background="{DynamicResource VivoSuccessBgBrush}"
+                                                BorderBrush="{DynamicResource VivoSuccessBorderBrush}"
+                                                BorderThickness="1" CornerRadius="9" Padding="7,1" Margin="8,0,0,0"
+                                                Visibility="{Binding ActiveBadgeVisibility}">
+                                            <TextBlock Text="Em economia" FontSize="10.5" FontWeight="SemiBold" Foreground="#4ADE80" />
+                                        </Border>
+                                    </WrapPanel>
+                                </StackPanel>
+
+                                <!-- Memória RAM + Barra -->
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding MemoryText}" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource VivoPrimaryTextBrush}" HorizontalAlignment="Right" Margin="0,0,0,4" />
+                                    <ProgressBar Minimum="0" Maximum="100" Value="{Binding MemoryPctOfMax}" Height="4" />
+                                </StackPanel>
+
+                                <!-- Ações limpas: Fixar + ToggleSwitch real -->
+                                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ui:Button Content="{Binding PinLabel}" Appearance="{Binding PinAppearance}"
+                                               FontSize="12" Padding="10,5" Margin="0,0,12,0"
+                                               Tag="{Binding}" Click="TogglePinRule_Click" />
+                                    <ui:ToggleSwitch IsChecked="{Binding IsEcoQoSApplied, Mode=OneWay}"
+                                                     Content="Economizar"
+                                                     Tag="{Binding}"
+                                                     Click="EcoToggleSwitch_Click" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
                     </DataTemplate>
-                </ListView.ItemTemplate>
-            </ListView>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Border x:Name="EmptyProcsBox" Style="{StaticResource VivoCardBorder}" Padding="16" Visibility="Collapsed">
+                <TextBlock Text="Nenhum aplicativo aberto encontrado para o filtro atual."
+                           Foreground="{DynamicResource VivoSecondaryTextBrush}" />
+            </Border>
 
             <TextBlock x:Name="StatusText" Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="2,10,0,0" TextWrapping="Wrap" />
         </StackPanel>

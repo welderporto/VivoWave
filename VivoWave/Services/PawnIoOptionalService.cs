@@ -39,9 +39,9 @@ public sealed record SmuApplyResult(
 public sealed class PawnIoOptionalService
 {
     public const int MinTctlC = 75, MaxTctlOpenC = 95, MaxTctlLidClosedC = 82;
-    public const int MinStapmW = 10, MaxStapmOpenW = 30, MaxStapmLidClosedW = 18;
-    public const int MinSlowW = 10, MaxSlowOpenW = 32, MaxSlowLidClosedW = 20;
-    public const int MinFastW = 12, MaxFastOpenW = 35, MaxFastLidClosedW = 22;
+    public const int MinStapmW = 10, MaxStapmOpenW = 40, MaxStapmLidClosedW = 18;
+    public const int MinSlowW = 10, MaxSlowOpenW = 42, MaxSlowLidClosedW = 20;
+    public const int MinFastW = 12, MaxFastOpenW = 42, MaxFastLidClosedW = 22;
     public const int MinSkinC = 40, MaxSkinOpenC = 60, MaxSkinLidClosedC = 46;
 
     // Limites de referência padrão de fábrica (acima disso exige termo de ciência)

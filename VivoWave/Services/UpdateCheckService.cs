@@ -22,11 +22,12 @@ public static class UpdateCheckService
 
     public static UpdateCheckResult? LastResult { get; private set; }
 
-    private static readonly HttpClient Http = CreateClient();
+    private static readonly Lazy<HttpClient> LazyHttp = new(CreateClient);
+    private static HttpClient Http => LazyHttp.Value;
 
     private static HttpClient CreateClient()
     {
-        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+        var client = SharedHttp.CreateClient(TimeSpan.FromSeconds(10));
         client.DefaultRequestHeaders.UserAgent.ParseAdd($"VivoWave/{GetCurrentVersion()}");
         client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         return client;
@@ -34,8 +35,17 @@ public static class UpdateCheckService
 
     public static string GetCurrentVersion()
     {
-        var ver = Assembly.GetExecutingAssembly().GetName().Version;
-        if (ver is null) return "1.0.1";
+        var asm = Assembly.GetExecutingAssembly();
+        var infoAttr = asm.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        if (!string.IsNullOrWhiteSpace(infoAttr))
+        {
+            string clean = infoAttr.Split('+', '-', ' ')[0].Trim();
+            if (!string.IsNullOrWhiteSpace(clean))
+                return clean;
+        }
+
+        var ver = asm.GetName().Version;
+        if (ver is null) return "1.1.0";
         return ver.Build > 0
             ? $"{ver.Major}.{ver.Minor}.{ver.Build}"
             : $"{ver.Major}.{ver.Minor}.0";

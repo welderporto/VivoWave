@@ -21,7 +21,26 @@ namespace VivoWaveInstaller;
 
 public partial class MainWindow : FluentWindow
 {
-    public const string AppVersion = "1.0.1";
+    public static readonly string AppVersion = ResolveAppVersion();
+
+    private static string ResolveAppVersion()
+    {
+        var infoAttr = typeof(MainWindow).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        if (!string.IsNullOrWhiteSpace(infoAttr))
+        {
+            string clean = infoAttr.Split('+', '-', ' ')[0].Trim();
+            if (!string.IsNullOrWhiteSpace(clean))
+                return clean;
+        }
+
+        var ver = typeof(MainWindow).Assembly.GetName().Version;
+        return ver is null
+            ? "1.1.0"
+            : ver.Build > 0
+                ? $"{ver.Major}.{ver.Minor}.{ver.Build}"
+                : $"{ver.Major}.{ver.Minor}.0";
+    }
     public const string CurrentTermsVersion = "2026-12-09";
     private const long RequiredFreeBytes = 250L * 1024 * 1024;
 
@@ -40,6 +59,9 @@ public partial class MainWindow : FluentWindow
     {
         InitializeComponent();
 
+        VersionPillText.Text = $"v{AppVersion}";
+        Title = $"Instalador do VivoWave {AppVersion}";
+
         _existingInstallDir = ShortcutHelper.ReadInstallLocation();
         _existingVersion = ShortcutHelper.ReadInstalledVersion();
 
@@ -55,7 +77,7 @@ public partial class MainWindow : FluentWindow
 
         if (uninstallMode)
         {
-            Title = "Desinstalar VivoWave";
+            Title = $"Desinstalar VivoWave {AppVersion}";
             ModeBadgeText.Text = "Desinstalação";
             ModeBadgeBorder.Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(40, 239, 68, 68));
             ModeBadgeBorder.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromArgb(110, 248, 113, 113));
@@ -227,8 +249,8 @@ public partial class MainWindow : FluentWindow
         }
         else
         {
-            ModeBadgeText.Text = "Nova instalação";
-            WelcomeTitleText.Text = "Bem-vindo ao VivoWave";
+            ModeBadgeText.Text = $"Nova instalação · v{AppVersion}";
+            WelcomeTitleText.Text = $"Instalar o VivoWave {AppVersion}";
             WelcomeSubtitleText.Text = "Central leve em Windows 11 para notebooks ASUS compatíveis com MyASUS.";
         }
     }
@@ -1208,6 +1230,46 @@ public partial class MainWindow : FluentWindow
                 try { mutex.ReleaseMutex(); } catch { }
             }
         }
+
+        // Aguarda processos VivoWave descarregarem DLLs (como Accessibility.dll) antes da extração
+        var deadline = DateTime.UtcNow.AddSeconds(8);
+        while (DateTime.UtcNow < deadline)
+        {
+            var running = Process.GetProcessesByName("VivoWave")
+                .Where(p => p.Id != Environment.ProcessId)
+                .ToArray();
+            if (running.Length == 0)
+                break;
+
+            foreach (var p in running)
+            {
+                try
+                {
+                    if (!p.WaitForExit(1200) && EventWaitHandle.TryOpenExisting(@"Local\VivoWave_ExitApp", out var ev))
+                    {
+                        using (ev) ev.Set();
+                    }
+                }
+                catch { }
+                finally { p.Dispose(); }
+            }
+        }
+
+        foreach (var leftover in Process.GetProcessesByName("VivoWave"))
+        {
+            try
+            {
+                if (leftover.Id != Environment.ProcessId && !leftover.HasExited)
+                {
+                    leftover.Kill(entireProcessTree: true);
+                    leftover.WaitForExit(3000);
+                }
+            }
+            catch { }
+            finally { leftover.Dispose(); }
+        }
+
+        Thread.Sleep(250);
     }
 
     private static void RemoveUninstallerAfterExit(string path)

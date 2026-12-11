@@ -38,6 +38,7 @@ public partial class DisplayInputPage : Page
     {
         _loading = true;
         var cfg = AppState.Instance.Config.Current;
+        FnLockToggle.IsChecked = cfg.FnLockEnabled;
         FnLockInvertedCheck.IsChecked = cfg.FnLockInverted;
         FnF12CustomBox.Text = cfg.FnF12CustomCommand;
 
@@ -57,6 +58,7 @@ public partial class DisplayInputPage : Page
         RefreshKeyboardBacklightUi();
         RefreshExtraPanelToggles();
         ApplyTechText();
+        UpdateFnF12CustomVisibility();
         _loading = false;
     }
 
@@ -166,26 +168,37 @@ public partial class DisplayInputPage : Page
         HeaderTitleText.Text = tech ? "Tela (Splendid & Hz) & Teclado (ATKACPI)" : "Tela & Teclado";
         HeaderSubtitleText.Text = tech
             ? "Perfis Splendid (.icm), taxa de atualização Win32, teclado retroiluminado (0x00050021), Fn-Lock (0x00100023) e Fn+F12."
-            : "Perfis de cor da tela, taxa de atualização (Hz), trava das teclas F1–F12, luz do microfone e atalho Fn+F12.";
+            : "Perfis de cor da tela, brilho noturno, trava das teclas F1–F12, luz do microfone e atalho Fn+F12.";
 
         SplendidTitleText.Text = tech ? "Perfil de Cor Splendid (AsusSplendid.exe)" : "Modo de Cor da Tela";
         IcmInfoText.Text = exe is not null
             ? (tech ? $"Perfis detectados: {string.Join(", ", icms)}" : "Escolha o ajuste visual que preferir.")
             : "Recurso Splendid da ASUS não encontrado neste sistema.";
 
+        bool multiHz = disp.SupportedRates.Count > 1;
         RefreshTitleText.Text = tech
             ? "Taxa de Atualização Automática (ChangeDisplaySettingsExW)"
-            : "Taxa de Atualização Automática da Tela (Hz)";
-        RefreshInfoText.Text = disp.SupportedRates.Count > 1
+            : (multiHz ? "Taxa de Atualização Automática da Tela (Hz)" : "Taxa de Atualização da Tela");
+        RefreshInfoText.Text = multiHz
             ? $"Resolução {disp.Width}×{disp.Height} @ {disp.CurrentHz} Hz · Taxas suportadas: {string.Join(", ", disp.SupportedRates)} Hz."
-            : $"Painel {disp.Width}×{disp.Height} @ {disp.CurrentHz} Hz. Este painel informa apenas {disp.CurrentHz} Hz disponíveis; a troca automática ficará pronta em painéis 90/120/144 Hz ou monitores compatíveis.";
+            : (tech
+                ? $"Painel {disp.Width}×{disp.Height} @ {disp.CurrentHz} Hz (taxa única disponível)."
+                : $"Painel {disp.Width}×{disp.Height} operando em {disp.CurrentHz} Hz (taxa única disponível nesta tela).");
+
+        var refreshControlsVis = (multiHz || tech) ? Visibility.Visible : Visibility.Collapsed;
+        AutoRefreshToggle.Visibility = refreshControlsVis;
+        RefreshRatesRowGrid.Visibility = refreshControlsVis;
+        RefreshHeaderGrid.Margin = refreshControlsVis == Visibility.Visible ? new Thickness(0, 0, 0, 10) : new Thickness(0);
 
         KbdBacklightTitleText.Text = tech
             ? "Brilho do Teclado Retroiluminado (0x00050021)"
             : "Brilho do Teclado Retroiluminado";
         DimmingTitleText.Text = tech
             ? "Escurecimento Sem Cintilação (GDI SetDeviceGammaRamp)"
-            : "Escurecimento Sem Cintilação (Flicker-Free)";
+            : "Escurecimento Sem Cintilação";
+        DimmingDescText.Text = tech
+            ? "Reduz o brilho por rampa gama suave sem alterar o PWM (GDI SetDeviceGammaRamp)."
+            : "Reduz o brilho suavemente pela tela, ideal para usar à noite sem forçar a vista.";
         RefreshKeyboardBacklightUi();
         RefreshExtraPanelToggles();
 
@@ -197,6 +210,16 @@ public partial class DisplayInputPage : Page
         FnF12TitleText.Text = tech
             ? "Ação da Tecla Especial Fn+F12 (EventID 134 — Modo Exclusivo)"
             : "Atalho Fn+F12";
+        UpdateFnF12CustomVisibility();
+    }
+
+    private void UpdateFnF12CustomVisibility()
+    {
+        bool tech = AppState.Instance.ShowTechnicalDetails;
+        string action = (FnF12ActionCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "OpenApp";
+        bool isCustom = string.Equals(action, "Custom", StringComparison.OrdinalIgnoreCase);
+        FnF12CustomRowPanel.Visibility = isCustom ? Visibility.Visible : Visibility.Collapsed;
+        SaveFnF12Btn.Visibility = (isCustom || tech) ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void AutoRefreshToggle_Click(object sender, RoutedEventArgs e)
@@ -257,13 +280,21 @@ public partial class DisplayInputPage : Page
     private void ApplySplendid(string mode) =>
         StatusText.Text = AppState.Instance.SplendidAndHotkeys.ApplySplendidMode(mode).Message;
 
-    private void FnLockOn_Click(object sender, RoutedEventArgs e) => SetFnLock(true);
-    private void FnLockOff_Click(object sender, RoutedEventArgs e) => SetFnLock(false);
+    private void FnLockToggle_Click(object sender, RoutedEventArgs e) => SetFnLock(FnLockToggle.IsChecked == true);
 
     private void SetFnLock(bool on)
     {
         var res = AppState.Instance.AtkAcpi.SetFnLock(on, AppState.Instance.Config.Current.FnLockInverted);
-        if (res.Success) AppState.Instance.Config.Update(c => c.FnLockEnabled = on);
+        if (res.Success)
+        {
+            AppState.Instance.Config.Update(c => c.FnLockEnabled = on);
+        }
+        else
+        {
+            _loading = true;
+            FnLockToggle.IsChecked = AppState.Instance.Config.Current.FnLockEnabled;
+            _loading = false;
+        }
         StatusText.Text = res.Message;
     }
 
@@ -275,11 +306,55 @@ public partial class DisplayInputPage : Page
         StatusText.Text = $"Inversão do Fn-Lock {(inv ? "ativada" : "desativada")}.";
     }
 
-    private void MicLedOn_Click(object sender, RoutedEventArgs e) =>
-        StatusText.Text = AppState.Instance.AtkAcpi.SetMicMuteLed(true).Message;
+    private void MicLedOn_Click(object sender, RoutedEventArgs e)
+    {
+        var res = AppState.Instance.AtkAcpi.SetMicMuteLed(true);
+        StatusText.Text = res.Message;
+        if (res.Success)
+        {
+            BtnMicOn.Appearance = ControlAppearance.Primary;
+            BtnMicOff.Appearance = ControlAppearance.Secondary;
+        }
+    }
 
-    private void MicLedOff_Click(object sender, RoutedEventArgs e) =>
-        StatusText.Text = AppState.Instance.AtkAcpi.SetMicMuteLed(false).Message;
+    private void MicLedOff_Click(object sender, RoutedEventArgs e)
+    {
+        var res = AppState.Instance.AtkAcpi.SetMicMuteLed(false);
+        StatusText.Text = res.Message;
+        if (res.Success)
+        {
+            BtnMicOn.Appearance = ControlAppearance.Secondary;
+            BtnMicOff.Appearance = ControlAppearance.Primary;
+        }
+    }
+
+    private void FnF12ActionCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        UpdateFnF12CustomVisibility();
+        if (_loading) return;
+
+        string action = (FnF12ActionCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "OpenApp";
+        if (!string.Equals(action, "Custom", StringComparison.OrdinalIgnoreCase))
+        {
+            AppState.Instance.Config.Update(c => c.FnF12Action = action);
+            StatusText.Text = "Ação da tecla Fn+F12 atualizada automaticamente.";
+        }
+    }
+
+    private void BrowseFnF12Exe_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Escolher aplicativo para abrir com Fn+F12",
+            Filter = "Aplicativos (*.exe)|*.exe|Todos os arquivos (*.*)|*.*",
+            CheckFileExists = true
+        };
+        if (dlg.ShowDialog() == true)
+        {
+            FnF12CustomBox.Text = dlg.FileName;
+            SaveFnF12_Click(sender, e);
+        }
+    }
 
     private void SaveFnF12_Click(object sender, RoutedEventArgs e)
     {

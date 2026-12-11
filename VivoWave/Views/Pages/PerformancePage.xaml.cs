@@ -46,18 +46,36 @@ public partial class PerformancePage : Page
         SelectByTag(AcOverlayCombo, live.AcOverlay.ToString("D"));
         SelectByTag(AcBoostCombo, live.AcPerfBoostMode.ToString());
         AcFreqBox.Text = live.AcProcFreqMaxMhz.ToString();
+        SelectOrInsertFreq(AcFreqCombo, live.AcProcFreqMaxMhz);
         AcMinPctBox.Text = live.AcProcThrottleMinPct.ToString();
 
         SelectByTag(DcAcpiCombo, cfg.DcProfile.AcpiMode.ToString());
         SelectByTag(DcOverlayCombo, live.DcOverlay.ToString("D"));
         SelectByTag(DcBoostCombo, live.DcPerfBoostMode.ToString());
         DcFreqBox.Text = live.DcProcFreqMaxMhz.ToString();
+        SelectOrInsertFreq(DcFreqCombo, live.DcProcFreqMaxMhz);
         DcMinPctBox.Text = live.DcProcThrottleMinPct.ToString();
 
         ApplyTechLabels();
         if (AppState.Instance.ConsumePendingActionMessage() is string pendingMsg && !string.IsNullOrWhiteSpace(pendingMsg))
             StatusText.Text = pendingMsg;
         _loading = false;
+    }
+
+    private static void SelectOrInsertFreq(System.Windows.Controls.ComboBox combo, int freqMhz)
+    {
+        string target = freqMhz.ToString();
+        foreach (ComboBoxItem item in combo.Items)
+        {
+            if (string.Equals(item.Tag?.ToString(), target, StringComparison.Ordinal))
+            {
+                combo.SelectedItem = item;
+                return;
+            }
+        }
+        var custom = new ComboBoxItem { Content = $"{freqMhz} MHz (Personalizado)", Tag = target };
+        combo.Items.Add(custom);
+        combo.SelectedItem = custom;
     }
 
     private void ApplyTechLabels()
@@ -76,8 +94,22 @@ public partial class PerformancePage : Page
         DcAcpiLabel.Text = tech ? $"Modo Térmico ACPI ({ep}):" : "Modo da Ventoinha:";
         AcBoostLabel.Text = tech ? "Modo de Boost (PERFBOOSTMODE):" : "Turbo do Processador:";
         DcBoostLabel.Text = tech ? "Modo de Boost (PERFBOOSTMODE):" : "Turbo do Processador:";
-        AcFreqLabel.Text = tech ? "Teto de Frequência (PROCFREQMAX MHz, 0=ilimitado):" : "Limite de Velocidade (MHz, 0=máximo):";
-        DcFreqLabel.Text = tech ? "Teto de Frequência (PROCFREQMAX MHz, 0=ilimitado):" : "Limite de Velocidade (MHz, 0=máximo):";
+        AcFreqLabel.Text = tech ? "Teto de Frequência (PROCFREQMAX MHz, 0=ilimitado):" : "Limite de Velocidade:";
+        DcFreqLabel.Text = tech ? "Teto de Frequência (PROCFREQMAX MHz, 0=ilimitado):" : "Limite de Velocidade:";
+
+        var techVis = tech ? Visibility.Visible : Visibility.Collapsed;
+        var easyVis = tech ? Visibility.Collapsed : Visibility.Visible;
+
+        AcFreqCombo.Visibility = easyVis;
+        DcFreqCombo.Visibility = easyVis;
+        AcFreqBox.Visibility = techVis;
+        DcFreqBox.Visibility = techVis;
+        AcMinPctLabel.Visibility = techVis;
+        AcMinPctBox.Visibility = techVis;
+        DcMinPctLabel.Visibility = techVis;
+        DcMinPctBox.Visibility = techVis;
+        ApplyAcBtn.Visibility = techVis;
+        ApplyDcBtn.Visibility = techVis;
 
         RefreshGpuModeUi(tech);
     }
@@ -120,7 +152,7 @@ public partial class PerformancePage : Page
     {
         if (!AppState.Instance.IsExclusiveModeActive)
         {
-            StatusText.Text = "Ative o Controle Completo em Configurações para alternar o modo da placa de vídeo.";
+            StatusText.Text = "Ative o Controle Completo na tela Início para alternar o modo da placa de vídeo.";
             return;
         }
 
@@ -196,6 +228,34 @@ public partial class PerformancePage : Page
         StatusText.Text = res.Message;
     }
 
+    private void AcCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_loading && !AppState.Instance.ShowTechnicalDetails)
+            ApplyLine(isAc: true);
+    }
+
+    private void DcCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_loading && !AppState.Instance.ShowTechnicalDetails)
+            ApplyLine(isAc: false);
+    }
+
+    private void AcFreqCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || AppState.Instance.ShowTechnicalDetails) return;
+        if (AcFreqCombo.SelectedItem is ComboBoxItem { Tag: string tag })
+            AcFreqBox.Text = tag;
+        ApplyLine(isAc: true);
+    }
+
+    private void DcFreqCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || AppState.Instance.ShowTechnicalDetails) return;
+        if (DcFreqCombo.SelectedItem is ComboBoxItem { Tag: string tag })
+            DcFreqBox.Text = tag;
+        ApplyLine(isAc: false);
+    }
+
     private void ApplyAc_Click(object sender, RoutedEventArgs e) => ApplyLine(isAc: true);
     private void ApplyDc_Click(object sender, RoutedEventArgs e) => ApplyLine(isAc: false);
 
@@ -240,7 +300,7 @@ public partial class PerformancePage : Page
         if (currentlyAc == isAc && AppState.Instance.IsExclusiveModeActive)
             msgs.Add(AppState.Instance.AtkAcpi.SetFanMode(acpiMode).Message);
         else if (currentlyAc == isAc)
-            msgs.Add("Ventoinha mantida (ative Controle Completo em Configurações para alterá-la).");
+            msgs.Add("Ventoinha mantida (ative o Controle Completo na tela Início para alterá-la).");
 
         StatusText.Text = string.Join(" | ", msgs);
     }

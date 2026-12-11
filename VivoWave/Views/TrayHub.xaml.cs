@@ -24,6 +24,7 @@ public partial class TrayHub : System.Windows.Controls.UserControl
     {
         _config = config;
         InitializeComponent();
+        BrandTitleText.Text = $"VivoWave {UpdateCheckService.GetCurrentVersion()}";
         Refresh(null);
     }
 

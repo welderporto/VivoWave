@@ -40,7 +40,7 @@
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="Aplicativo VivoWave" FontSize="15.5" FontWeight="SemiBold"
                                                Foreground="{DynamicResource VivoPrimaryTextBrush}" />
-                                    <TextBlock x:Name="AppVersionSubText" Text="Versão instalada: 1.0.1" FontSize="12"
+                                    <TextBlock x:Name="AppVersionSubText" Text="Versão instalada: 1.1.0" FontSize="12"
                                                Foreground="{DynamicResource VivoSecondaryTextBrush}" />
                                 </StackPanel>
                             </StackPanel>
@@ -75,9 +75,7 @@
                         </DockPanel>
                         <TextBlock x:Name="DriversSummaryText"
                                    Text="Consultando lista oficial da ASUS para o modelo do seu notebook..."
-                                   FontSize="12.5" Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
-                        <TextBlock Text="Dica: você só precisa baixar os itens marcados como 'Atualização disponível'. Os marcados em verde já estão em dia."
-                                   FontSize="11.5" Foreground="{DynamicResource VivoSecondaryTextBrush}" Opacity="0.85" TextWrapping="Wrap" />
+                                   FontSize="12.5" Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
             </Grid>

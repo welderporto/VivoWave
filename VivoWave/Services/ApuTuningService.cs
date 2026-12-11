@@ -301,7 +301,7 @@ public sealed class ApuTuningService : IDisposable
                 cfg.HighPowerRiskAccepted ? cfg.PawnApuSkinTempC : Math.Min(cfg.PawnApuSkinTempC, PawnIoOptionalService.SafeRefSkinC),
                 "Auto");
             _pawnIo.ApplySafeLimits(smuLimits, isAutoReapply: true, cfg.EnablePawnIoOptional, cfg.PawnRyzenSmuBinPath);
-            smuNote = $"OS + PawnIO SMU ({w}W)";
+            smuNote = $"Controle direto ({w}W)";
         }
 
         SetStatus(AppState.Instance.ShowTechnicalDetails

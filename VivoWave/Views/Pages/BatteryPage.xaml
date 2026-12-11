@@ -72,13 +72,13 @@
                         <TextBlock x:Name="LimitTitleText" Text="Proteção da Bateria (Limite de Carga)" FontWeight="SemiBold" FontSize="14.5"
                                    Foreground="{DynamicResource VivoPrimaryTextBrush}" />
                         <TextBlock x:Name="LimitHintText"
-                                   Text="Limitar em 80% reduz o desgaste a longo prazo. Requer Controle Completo em Configurações."
+                                   Text="Limitar em 80% reduz o desgaste a longo prazo. Requer Controle Completo na tela Início."
                                    Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <ui:Button Content="80% (Proteção)" Appearance="Primary" Margin="0,0,8,0" Click="Limit80_Click" />
-                        <ui:Button Content="100% (Viagem)" Margin="0,0,8,0" Click="Limit100_Click" />
-                        <ui:Button Content="100% hoje (24h)" Click="OneTime100_Click" />
+                        <ui:Button x:Name="Limit80Btn" Content="80% (Proteção)" Appearance="Primary" Margin="0,0,8,0" Click="Limit80_Click" />
+                        <ui:Button x:Name="Limit100Btn" Content="100% (Viagem)" Margin="0,0,8,0" Click="Limit100_Click" />
+                        <ui:Button x:Name="OneTime100Btn" Content="100% hoje (24h)" Click="OneTime100_Click" />
                     </StackPanel>
                 </Grid>
             </Border>
@@ -92,7 +92,8 @@
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="Reaplicar limite automaticamente ao ligar" FontWeight="SemiBold"
                                    Foreground="{DynamicResource VivoPrimaryTextBrush}" />
-                        <TextBlock Text="Mantém o limite de 80% mesmo após desligar completamente o notebook."
+                        <TextBlock x:Name="ReapplyBootSubtitleText"
+                                   Text="Mantém o limite salvo mesmo após desligar completamente o notebook."
                                    TextWrapping="Wrap"
                                    FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="0,2,0,0" />
                     </StackPanel>
@@ -109,13 +110,22 @@
                     <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                         <TextBlock x:Name="HibTitleText" Text="Hibernação Automática na Bateria" FontWeight="SemiBold"
                                    Foreground="{DynamicResource VivoPrimaryTextBrush}" />
-                        <TextBlock Text="Evita aquecimento e gasto de bateria quando o notebook fica em espera na mochila (0 = desativado; recomendado 120–180 min)."
+                        <TextBlock x:Name="HibSubtitleText"
+                                   Text="Evita aquecimento e gasto de bateria quando o notebook fica em espera na mochila."
                                    FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <ui:TextBox x:Name="HibernateMinutesBox" Width="76" Text="120" Margin="0,0,8,0" />
-                        <TextBlock Text="min" VerticalAlignment="Center" Margin="0,0,10,0" />
-                        <ui:Button Content="Aplicar" Click="ApplyHibernate_Click" />
+                        <ComboBox x:Name="HibernatePresetCombo" MinWidth="220" SelectionChanged="HibernatePresetCombo_SelectionChanged">
+                            <ComboBoxItem Content="Desativado" Tag="0" />
+                            <ComboBoxItem Content="Após 1 hora (60 min)" Tag="60" />
+                            <ComboBoxItem Content="Após 2 horas — Recomendado (120 min)" Tag="120" />
+                            <ComboBoxItem Content="Após 3 horas (180 min)" Tag="180" />
+                        </ComboBox>
+                        <StackPanel x:Name="HibernateTechPanel" Orientation="Horizontal" Visibility="Collapsed">
+                            <ui:TextBox x:Name="HibernateMinutesBox" Width="76" Text="120" Margin="0,0,8,0" />
+                            <TextBlock Text="min" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <ui:Button Content="Aplicar" Click="ApplyHibernate_Click" />
+                        </StackPanel>
                     </StackPanel>
                 </Grid>
             </Border>

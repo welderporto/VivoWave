@@ -26,7 +26,30 @@ public sealed class SplendidAndHotkeyService : IDisposable
     public void Start()
     {
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
-        TryStartWmiWatcher();
+        if (AppState.Instance.IsExclusiveModeActive)
+            TryStartWmiWatcher();
+    }
+
+    public void RefreshExclusiveWatcherState(bool active)
+    {
+        if (active)
+        {
+            if (_wmiWatcher is null)
+                TryStartWmiWatcher();
+        }
+        else
+        {
+            StopWmiWatcher();
+        }
+    }
+
+    private void StopWmiWatcher()
+    {
+        if (_wmiWatcher is null) return;
+        try { _wmiWatcher.EventArrived -= OnAsusWmiEvent; } catch { }
+        try { _wmiWatcher.Stop(); } catch { }
+        try { _wmiWatcher.Dispose(); } catch { }
+        _wmiWatcher = null;
     }
 
     private void TryStartWmiWatcher()
@@ -129,18 +152,20 @@ public sealed class SplendidAndHotkeyService : IDisposable
     {
         try
         {
-            using var s = new ManagementObjectSearcher(@"root\CIMV2", "SELECT PathName FROM Win32_SystemDriver WHERE Name='ATKWMIACPIIO'");
-            foreach (ManagementObject obj in s.Get())
+            using var reg = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\ATKWMIACPIIO");
+            string? rawPath = reg?.GetValue("ImagePath")?.ToString();
+            if (!string.IsNullOrWhiteSpace(rawPath))
             {
-                var drvPath = obj["PathName"]?.ToString();
-                if (!string.IsNullOrWhiteSpace(drvPath))
+                string expanded = rawPath.Replace(@"\??\", string.Empty, StringComparison.OrdinalIgnoreCase);
+                if (expanded.StartsWith(@"\SystemRoot\", StringComparison.OrdinalIgnoreCase))
                 {
-                    var dir = Path.GetDirectoryName(drvPath.Replace(@"\??\", ""));
-                    if (dir is not null)
-                    {
-                        var candidate = Path.Combine(dir, "AsusSplendid.exe");
-                        if (File.Exists(candidate)) return candidate;
-                    }
+                    expanded = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), expanded[@"\SystemRoot\".Length..]);
+                }
+                string? dir = Path.GetDirectoryName(expanded);
+                if (!string.IsNullOrWhiteSpace(dir))
+                {
+                    string candidate = Path.Combine(dir, "AsusSplendid.exe");
+                    if (File.Exists(candidate)) return candidate;
                 }
             }
         }
@@ -203,10 +228,6 @@ public sealed class SplendidAndHotkeyService : IDisposable
     public void Dispose()
     {
         SystemEvents.PowerModeChanged -= OnPowerModeChanged;
-        if (_wmiWatcher is not null)
-        {
-            try { _wmiWatcher.Stop(); } catch { }
-            _wmiWatcher.Dispose();
-        }
+        StopWmiWatcher();
     }
 }

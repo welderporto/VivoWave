@@ -85,7 +85,8 @@ public sealed record AsusDriverCheckResult(
 /// </summary>
 public sealed class AsusDriverUpdatesService
 {
-    private static readonly HttpClient Http = CreateClient();
+    private static readonly Lazy<HttpClient> LazyHttp = new(CreateClient);
+    private static HttpClient Http => LazyHttp.Value;
 
     private static readonly string[] BloatSkipTitles =
     {
@@ -97,9 +98,8 @@ public sealed class AsusDriverUpdatesService
 
     private static HttpClient CreateClient()
     {
-        var handler = new HttpClientHandler { AutomaticDecompression = DecompressionMethods.All };
-        var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(18) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("VivoWave/1.0.1");
+        var client = SharedHttp.CreateClient(TimeSpan.FromSeconds(18));
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("VivoWave/1.1.0");
         return client;
     }
 

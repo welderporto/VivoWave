@@ -1,12 +1,28 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace VivoWave.Services;
 
-public sealed record ProcessItemInfo(int Pid, string Name, double MemoryMb, bool IsEcoQoSApplied);
+public sealed record ProcessItemInfo(int Pid, string Name, double MemoryMb, bool IsEcoQoSApplied, string? ExecutablePath);
 
 public sealed class EcoQoSService
 {
+    private static readonly ConcurrentDictionary<string, ImageSource?> IconCache = new(StringComparer.OrdinalIgnoreCase);
+
+    public static void ClearIconCache() => IconCache.Clear();
+
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern bool QueryFullProcessImageName(
+        IntPtr hProcess,
+        int dwFlags,
+        char[] lpExeName,
+        ref int lpdwSize);
     private const uint PROCESS_SET_INFORMATION = 0x0200;
     private const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
     private const int ProcessPowerThrottling = 4;
@@ -144,21 +160,69 @@ public sealed class EcoQoSService
         return count;
     }
 
-    public List<ProcessItemInfo> GetTopProcesses(int maxCount = 60)
+    public static ImageSource? TryGetAppIcon(string? exePath, string processName)
+    {
+        string cacheKey = !string.IsNullOrWhiteSpace(exePath) ? exePath : processName;
+        if (IconCache.TryGetValue(cacheKey, out var cached))
+            return cached;
+
+        ImageSource? result = null;
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(exePath) && File.Exists(exePath))
+            {
+                using var ico = System.Drawing.Icon.ExtractAssociatedIcon(exePath);
+                if (ico is not null)
+                {
+                    var bmp = Imaging.CreateBitmapSourceFromHIcon(
+                        ico.Handle,
+                        Int32Rect.Empty,
+                        BitmapSizeOptions.FromWidthAndHeight(32, 32));
+                    bmp.Freeze();
+                    result = bmp;
+                }
+            }
+        }
+        catch { }
+
+        if (IconCache.Count >= 48)
+            IconCache.Clear();
+
+        IconCache.TryAdd(cacheKey, result);
+        return result;
+    }
+
+    private static string? TryGetProcessExecutablePath(int pid, char[] scratch)
+    {
+        IntPtr hProc = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+        if (hProc == IntPtr.Zero) return null;
+        try
+        {
+            int size = scratch.Length;
+            return QueryFullProcessImageName(hProc, 0, scratch, ref size) && size > 0
+                ? new string(scratch, 0, size)
+                : null;
+        }
+        catch { return null; }
+        finally { CloseHandle(hProc); }
+    }
+
+    public List<ProcessItemInfo> GetTopProcesses(int maxCount = 80)
     {
         var list = new List<ProcessItemInfo>();
+        var scratch = new char[520];
         foreach (var p in Process.GetProcesses())
         {
             try
             {
                 if (p.Id <= 4) continue;
                 double mb = Math.Round(p.WorkingSet64 / (1024.0 * 1024.0), 1);
-                list.Add(new ProcessItemInfo(p.Id, p.ProcessName, mb, _appliedPids.Contains(p.Id)));
+                string? exePath = mb >= 25.0 ? TryGetProcessExecutablePath(p.Id, scratch) : null;
+                list.Add(new ProcessItemInfo(p.Id, p.ProcessName, mb, _appliedPids.Contains(p.Id), exePath));
             }
             catch { }
             finally { p.Dispose(); }
         }
-
         return list.OrderByDescending(x => x.MemoryMb).Take(maxCount).ToList();
     }
 

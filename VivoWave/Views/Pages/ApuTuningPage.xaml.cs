@@ -3,6 +3,7 @@ using System.IO;
 using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
+using VivoWave.Models;
 using VivoWave.Services;
 
 namespace VivoWave.Views.Pages;
@@ -107,25 +108,39 @@ public partial class ApuTuningPage : Page
         var smuPowerVis = (tech || pawnEnabled) ? Visibility.Visible : Visibility.Collapsed;
         AdaptiveMinPowerPrompt.Visibility = smuPowerVis;
         AdaptiveMinPowerSlider.Visibility = smuPowerVis;
-        AdaptiveMinPowerLabel.Visibility = smuPowerVis;
+        AdaptiveMinPowerPill.Visibility = smuPowerVis;
         AdaptiveMaxPowerPrompt.Visibility = smuPowerVis;
         AdaptiveMaxPowerSlider.Visibility = smuPowerVis;
-        AdaptiveMaxPowerLabel.Visibility = smuPowerVis;
+        AdaptiveMaxPowerPill.Visibility = smuPowerVis;
 
-        StabilityTitleText.Text = tech
-            ? "Monitor de Estabilidade do Hardware (AutoOC.dll / Event Log)"
-            : "Verificação de Estabilidade do Sistema";
-        StabilitySubtitleText.Text = tech
-            ? "Verifica eventos WHEA, TDR da GPU AMD (amdkmdag), Kernel-Power 41 e Bugcheck 1001 sem usar drivers."
-            : "Verifica se o Windows registrou travamentos de vídeo ou reinicializações inesperadas nos últimos 3 dias.";
+        var techOnlyVis = tech ? Visibility.Visible : Visibility.Collapsed;
+        AdaptiveIntervalPrompt.Visibility = techOnlyVis;
+        AdaptiveIntervalSlider.Visibility = techOnlyVis;
+        AdaptiveIntervalPill.Visibility = techOnlyVis;
+        PawnReapplyPrompt.Visibility = techOnlyVis;
+        PawnReapplySlider.Visibility = techOnlyVis;
+        PawnReapplyPill.Visibility = techOnlyVis;
+        TestSmuReadButton.Visibility = techOnlyVis;
+        SavePawnPrefsButton.Visibility = techOnlyVis;
+
+        ApplySmuNowButton.Content = tech ? "Aplicar limites agora" : "Aplicar e salvar";
+
+        bool installed = AppState.Instance.PawnIo.IsPawnIoInstalled();
+        bool moduleMissing = AppState.Instance.PawnIo.ResolveRyzenSmuBinPath(AppState.Instance.Config.Current.PawnRyzenSmuBinPath) is null;
+        PawnAdvancedModulePanel.Visibility = (tech || !installed || moduleMissing) ? Visibility.Visible : Visibility.Collapsed;
+        PawnWarnBanner.Visibility = (tech || !installed) ? Visibility.Visible : Visibility.Collapsed;
+        PawnWarnBannerText.Text = tech
+            ? "Utiliza o driver assinado WHQL PawnIO para controle direto de potência e temperatura em processadores AMD Ryzen. Aviso: o anti-cheat FACEIT bloqueia jogos enquanto o PawnIO estiver instalado."
+            : "Instale o driver oficial para habilitar o ajuste avançado de energia. Aviso: o anti-cheat FACEIT bloqueia jogos enquanto ele estiver instalado.";
 
         PawnExpander.Header = tech
             ? "Controle Manual AMD SMU via PawnIO (Socket FP6)"
-            : "Ajuste Avançado de Potência (Driver PawnIO)";
-        if (tech || pawnEnabled || (AppState.Instance.Hardware.IsAmdCpu && !AppState.Instance.PawnIo.IsPawnIoInstalled()))
+            : "Ajuste Avançado de Energia e Temperatura";
+        if (tech || pawnEnabled || (AppState.Instance.Hardware.IsAmdCpu && !installed))
             PawnExpander.IsExpanded = true;
 
         ApplyLidLimitsToUi();
+        RefreshPawnUiState();
 
         TechExclusionsExpander.Visibility = tech ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -148,9 +163,12 @@ public partial class ApuTuningPage : Page
 
             LidClosedLimitsBanner.Visibility = lidClosed ? Visibility.Visible : Visibility.Collapsed;
 
+            AdaptiveMinPowerPrompt.Text = tech
+                ? "STAPM Mínimo SMU (10–18 W):"
+                : "Potência Mínima (10–18 W):";
             AdaptiveMaxPowerPrompt.Text = tech
                 ? $"STAPM Máximo SMU (15–{maxStapm} W):"
-                : $"Máximo SMU Opcional (15–{maxStapm} W):";
+                : $"Potência Máxima (15–{maxStapm} W):";
             AdaptiveMaxPowerSlider.Maximum = maxStapm;
             AdaptiveMaxPowerSlider.Value = Math.Clamp(cfg.AdaptiveMaxPowerW, 15, maxStapm);
 
@@ -162,10 +180,10 @@ public partial class ApuTuningPage : Page
                 : $"Potência Contínua ({PawnIoOptionalService.MinStapmW}–{maxStapm} W):";
             PawnSlowPrompt.Text = tech
                 ? $"Slow PPT ({PawnIoOptionalService.MinSlowW}–{maxSlow} W):"
-                : $"Potência Média ({PawnIoOptionalService.MinSlowW}–{maxSlow} W):";
+                : $"Potência em Carga Média ({PawnIoOptionalService.MinSlowW}–{maxSlow} W):";
             PawnFastPrompt.Text = tech
                 ? $"Fast PPT Boost Curto ({PawnIoOptionalService.MinFastW}–{maxFast} W):"
-                : $"Potência de Pico Curto ({PawnIoOptionalService.MinFastW}–{maxFast} W):";
+                : $"Pico Máximo Temporário ({PawnIoOptionalService.MinFastW}–{maxFast} W):";
             PawnSkinPrompt.Text = tech
                 ? $"APU Skin Temp Limit ({PawnIoOptionalService.MinSkinC}–{maxSkin} °C):"
                 : $"Temperatura da Carcaça ({PawnIoOptionalService.MinSkinC}–{maxSkin} °C):";
@@ -326,16 +344,47 @@ public partial class ApuTuningPage : Page
     private void RefreshPawnUiState()
     {
         var cfg = AppState.Instance.Config.Current;
+        bool tech = AppState.Instance.ShowTechnicalDetails;
         bool installed = AppState.Instance.PawnIo.IsPawnIoInstalled();
-        PawnStatusText.Text = AppState.Instance.PawnIo.GetStatusSummary(cfg.EnablePawnIoOptional, cfg.PawnRyzenSmuBinPath);
+        bool moduleReady = AppState.Instance.PawnIo.ResolveRyzenSmuBinPath(cfg.PawnRyzenSmuBinPath) is not null;
+
+        if (tech)
+        {
+            PawnStatusText.Text = AppState.Instance.PawnIo.GetStatusSummary(cfg.EnablePawnIoOptional, cfg.PawnRyzenSmuBinPath);
+        }
+        else if (!installed)
+        {
+            PawnStatusText.Text = "Driver de controle direto não instalado.";
+        }
+        else if (!moduleReady)
+        {
+            PawnStatusText.Text = "Módulo de energia RyzenSMU não localizado automaticamente.";
+        }
+        else if (cfg.EnablePawnIoOptional)
+        {
+            PawnStatusText.Text = cfg.PawnAutoReapplyEnabled
+                ? "Controle direto ativo com reaplicação automática em segundo plano (incompatível com FACEIT)."
+                : "Controle direto ativo e pronto para aplicar limites (incompatível com FACEIT).";
+        }
+        else
+        {
+            PawnStatusText.Text = "Pronto para ativar (marque a opção abaixo para usar valores personalizados).";
+        }
+
+        PawnStatusDot.Fill = new System.Windows.Media.SolidColorBrush(
+            installed && moduleReady
+                ? (cfg.EnablePawnIoOptional
+                    ? System.Windows.Media.Color.FromRgb(74, 222, 128)
+                    : System.Windows.Media.Color.FromRgb(56, 189, 248))
+                : System.Windows.Media.Color.FromRgb(251, 191, 36));
+
         InstallPawnBtn.Visibility = (AppState.Instance.Hardware.IsAmdCpu && !installed)
             ? Visibility.Visible
             : Visibility.Collapsed;
-        bool canTrigger = cfg.EnablePawnIoOptional
-            && installed
-            && AppState.Instance.PawnIo.ResolveRyzenSmuBinPath(cfg.PawnRyzenSmuBinPath) is not null;
+        bool canTrigger = cfg.EnablePawnIoOptional && installed && moduleReady;
         ApplySmuNowButton.IsEnabled = canTrigger;
         TestSmuReadButton.IsEnabled = canTrigger;
+        SavePawnPrefsButton.IsEnabled = cfg.EnablePawnIoOptional;
         AutoReapplyPawnCheck.IsEnabled = cfg.EnablePawnIoOptional;
     }
 
@@ -694,13 +743,5 @@ public partial class ApuTuningPage : Page
 
         var res = AppState.Instance.PawnIo.ReadSmuInfoReadOnly(cfg.EnablePawnIoOptional, SmuBinPathBox.Text.Trim());
         StatusText.Text = res.Message;
-    }
-
-    private void ScanInstability_Click(object sender, RoutedEventArgs e)
-    {
-        var report = AppState.Instance.ApuTuning.ScanRecentInstabilityEvents(72);
-        InstabilitySummaryText.Text = report.Summary;
-        InstabilityEntriesList.ItemsSource = report.RecentEntries;
-        StatusText.Text = report.Summary;
     }
 }

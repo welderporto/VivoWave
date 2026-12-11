@@ -50,7 +50,7 @@ public partial class PeripheralsPage : Page
 
         HeaderSubtitleText.Text = tech
             ? "Comunicação direta via HidSharp (VID 0x0B05, Usage Page 0xFF00, receptor ROG OMNI 0x1ACE e Aura Laptop HID 0x5D)."
-            : "Controle direto via USB HID (sem Armoury Crate) para mouses, teclados, headsets ROG/TUF e iluminação Aura do notebook.";
+            : "Configure mouses, teclados, headsets ASUS compatíveis e iluminação do notebook conectados via USB ou receptor sem fio.";
 
         bool auraSupported = svc.SupportsLaptopAura;
         LaptopAuraCard.Visibility = (auraSupported || tech) ? Visibility.Visible : Visibility.Collapsed;

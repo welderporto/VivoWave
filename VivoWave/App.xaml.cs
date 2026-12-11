@@ -22,10 +22,12 @@ public partial class App : System.Windows.Application
     private bool _ownsMutex;
     private EventWaitHandle? _showEvent;
     private EventWaitHandle? _exitEvent;
-    private CancellationTokenSource? _ipcCts;
+    private RegisteredWaitHandle? _showWaitReg;
+    private RegisteredWaitHandle? _exitWaitReg;
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
         base.OnStartup(e);
 
         if (e.Args.Any(a => string.Equals(a, "--verify-readonly", StringComparison.OrdinalIgnoreCase)))
@@ -38,6 +40,13 @@ public partial class App : System.Windows.Application
         if (e.Args.Any(a => string.Equals(a, "--self-test-ui", StringComparison.OrdinalIgnoreCase)))
         {
             int code = RunUiSelfTest();
+            Shutdown(code);
+            return;
+        }
+
+        if (e.Args.Any(a => string.Equals(a, "--benchmark-ram", StringComparison.OrdinalIgnoreCase)))
+        {
+            int code = RunRamBenchmark();
             Shutdown(code);
             return;
         }
@@ -138,6 +147,7 @@ public partial class App : System.Windows.Application
 
         RegisterGlobalErrorHandlers();
         AppState.Instance.ApplyConfiguredTheme();
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
         bool minimized = e.Args.Any(a => string.Equals(a, "--minimized", StringComparison.OrdinalIgnoreCase));
         if (!minimized)
@@ -155,12 +165,10 @@ public partial class App : System.Windows.Application
         }
 
         AppState.Instance.InitializeForGui();
-
-        var mainWindow = new MainWindow();
-        MainWindow = mainWindow;
-
-        StartIpcListeners(mainWindow);
-        StartMandatoryUpdateWatchdog(mainWindow, minimized);
+        WireGlobalUiEvents();
+        StartIpcListeners();
+        StartMandatoryUpdateWatchdog(minimized);
+        MemoryHelper.StartIdleTrayWatchdog(() => MainWindow is null && !AppState.Instance.MetricsOverlay.IsWindowVisible);
 
         if (!minimized)
         {
@@ -179,8 +187,85 @@ public partial class App : System.Windows.Application
                 var intro = new OnboardingWindow(persistOnFinish: true);
                 intro.ShowDialog();
             }
-            mainWindow.Show();
+
+            ShowOrRestoreMainWindow(AppState.Instance.StartupOpenTab);
+            AppState.Instance.StartupOpenTab = null;
         }
+        else
+        {
+            MemoryHelper.TrimWorkingSet(compactManagedHeap: true, delayMs: 2500);
+        }
+    }
+
+    private void WireGlobalUiEvents()
+    {
+        AppState.Instance.Tray.ShowWindowRequested += () => Dispatcher.BeginInvoke(() => ShowOrRestoreMainWindow());
+        AppState.Instance.Tray.NavigateRequested += page => Dispatcher.BeginInvoke(() => ShowOrRestoreMainWindow(page));
+        AppState.Instance.SplendidAndHotkeys.RequestOpenWindow += () => Dispatcher.BeginInvoke(() => ShowOrRestoreMainWindow());
+        AppState.Instance.Tray.ExitRequested += () => Dispatcher.BeginInvoke(HandleTrayExitRequested);
+        AppState.Instance.ReplayOnboardingRequested += () => Dispatcher.BeginInvoke(() =>
+        {
+            var intro = new OnboardingWindow(persistOnFinish: true) { Owner = MainWindow };
+            intro.ShowDialog();
+        });
+    }
+
+    public void ShowOrRestoreMainWindow(string? openTab = null)
+    {
+        if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished)
+            return;
+
+        if (MainWindow is not MainWindow mw)
+        {
+            if (!string.IsNullOrWhiteSpace(openTab))
+                AppState.Instance.StartupOpenTab = openTab;
+            else if (!string.IsNullOrWhiteSpace(AppState.Instance.LastOpenTab))
+                AppState.Instance.StartupOpenTab = AppState.Instance.LastOpenTab;
+
+            mw = new MainWindow();
+            MainWindow = mw;
+            mw.Show();
+            mw.RestoreFromTray();
+            return;
+        }
+
+        mw.RestoreFromTray();
+        if (!string.IsNullOrWhiteSpace(openTab))
+            mw.NavigateTo(openTab);
+    }
+
+    private void HandleTrayExitRequested()
+    {
+        if (MainWindow is MainWindow mw)
+        {
+            mw.RequestUserExit();
+            return;
+        }
+
+        if (AppState.Instance.AsusServices.HasPausedMyAsusServices())
+        {
+            var dlg = new ExitRestoreAsusDialog
+            {
+                WindowStartupLocation = WindowStartupLocation.CenterScreen
+            };
+            if (dlg.ShowDialog() != true)
+                return;
+
+            var restoreRes = AppState.Instance.DeactivateExclusiveMode();
+            if (AppState.Instance.SupabaseTelemetry.CanSend)
+            {
+                try
+                {
+                    Task.Run(() => AppState.Instance.SupabaseTelemetry.SendEventAsync(
+                        "asus_services_restored_on_exit",
+                        new Dictionary<string, object?> { ["success"] = restoreRes.Success }))
+                        .Wait(TimeSpan.FromMilliseconds(1400));
+                }
+                catch { }
+            }
+        }
+
+        Shutdown(0);
     }
 
     private static bool EnforceLatestVersionBlocking(int onlineTimeoutMs)
@@ -278,7 +363,7 @@ public partial class App : System.Windows.Application
 
     private DispatcherTimer? _mandatoryUpdateTimer;
 
-    private void StartMandatoryUpdateWatchdog(MainWindow mainWindow, bool startedMinimized)
+    private void StartMandatoryUpdateWatchdog(bool startedMinimized)
     {
         _mandatoryUpdateTimer = new DispatcherTimer
         {
@@ -294,11 +379,14 @@ public partial class App : System.Windows.Application
                 {
                     _mandatoryUpdateTimer.Stop();
                     PersistMandatoryUpdateInfo(res);
-                    if (mainWindow.IsVisible)
-                        mainWindow.Hide();
+                    if (MainWindow is MainWindow openMw && openMw.IsVisible)
+                        openMw.Hide();
                     var dlg = new ForceUpdateWindow(res);
                     dlg.ShowDialog();
-                    mainWindow.ForceExit(shutdownApp: true);
+                    if (MainWindow is MainWindow mwToClose)
+                        mwToClose.ForceExit(shutdownApp: true);
+                    else
+                        Shutdown(0);
                 }
                 else if (res.Success && !res.UpdateAvailable)
                 {
@@ -364,36 +452,42 @@ public partial class App : System.Windows.Application
         return new EventWaitHandle(false, EventResetMode.AutoReset, name);
     }
 
-    private void StartIpcListeners(MainWindow mainWindow)
+    private void StartIpcListeners()
     {
         try
         {
             _showEvent = CreateUserAccessibleEvent(ShowWindowEventName);
             _exitEvent = CreateUserAccessibleEvent(ExitAppEventName);
-            _ipcCts = new CancellationTokenSource();
-            var ct = _ipcCts.Token;
 
-            Task.Run(() =>
-            {
-                WaitHandle[] handles = { _showEvent, _exitEvent, ct.WaitHandle };
-                while (!ct.IsCancellationRequested)
+            _showWaitReg = ThreadPool.RegisterWaitForSingleObject(
+                _showEvent,
+                static (state, timedOut) =>
                 {
-                    int idx = WaitHandle.WaitAny(handles);
-                    if (idx == 0)
+                    if (!timedOut && state is App app && !app.Dispatcher.HasShutdownStarted)
+                        app.Dispatcher.BeginInvoke(() => app.ShowOrRestoreMainWindow());
+                },
+                this,
+                Timeout.Infinite,
+                executeOnlyOnce: false);
+
+            _exitWaitReg = ThreadPool.RegisterWaitForSingleObject(
+                _exitEvent,
+                static (state, timedOut) =>
+                {
+                    if (!timedOut && state is App app && !app.Dispatcher.HasShutdownStarted)
                     {
-                        Dispatcher.BeginInvoke(() => mainWindow.RestoreFromTray());
+                        app.Dispatcher.BeginInvoke(() =>
+                        {
+                            if (app.MainWindow is MainWindow mw)
+                                mw.ForceExit(shutdownApp: true);
+                            else
+                                app.Shutdown(0);
+                        });
                     }
-                    else if (idx == 1)
-                    {
-                        Dispatcher.BeginInvoke(() => mainWindow.ForceExit());
-                        break;
-                    }
-                    else
-                    {
-                        break;
-                    }
-                }
-            }, ct);
+                },
+                this,
+                Timeout.Infinite,
+                executeOnlyOnce: true);
         }
         catch { }
     }
@@ -484,10 +578,10 @@ public partial class App : System.Windows.Application
             exitDlg.Close();
 
             var forceUpdDlg = new ForceUpdateWindow(new UpdateCheckResult(
-                true, true, "0.9.0", "1.0.0",
-                "https://github.com/welderporto/VivoWave/releases/tag/v1.0.0",
+                true, true, "1.0.1", "1.1.0",
+                "https://github.com/welderporto/VivoWave/releases/tag/v1.1.0",
                 "Atualização obrigatória disponível.",
-                "https://github.com/welderporto/VivoWave/releases/download/v1.0.0/VivoWave-Setup-1.0.0.exe"));
+                "https://github.com/welderporto/VivoWave/releases/download/v1.1.0/VivoWave-Setup-1.1.0.exe"));
             foreach (var theme in new[] { "Dark", "Light" })
             {
                 AppState.Instance.SetThemeMode(theme, persist: false);
@@ -518,6 +612,66 @@ public partial class App : System.Windows.Application
         catch (Exception ex)
         {
             Console.Error.WriteLine($"SELF_TEST_UI_FAIL: {ex}");
+            return 1;
+        }
+    }
+
+    private static string FormatProcRamLine(string stage)
+    {
+        using var proc = System.Diagnostics.Process.GetCurrentProcess();
+        proc.Refresh();
+        double ws = proc.WorkingSet64 / (1024.0 * 1024.0);
+        double priv = proc.PrivateMemorySize64 / (1024.0 * 1024.0);
+        double heap = GC.GetTotalMemory(false) / (1024.0 * 1024.0);
+        return $"{stage}: WorkingSetMB={ws:F2} PrivateBytesMB={priv:F2} ManagedHeapMB={heap:F2} Handles={proc.HandleCount} Threads={proc.Threads.Count}";
+    }
+
+    private int RunRamBenchmark()
+    {
+        try
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            AppState.Instance.SuppressAutoUpdateCheck = true;
+            AppState.Instance.ApplyConfiguredTheme();
+            AppState.Instance.InitializeForGui();
+            WireGlobalUiEvents();
+            PumpEvents(2500);
+
+            MemoryHelper.TrimWorkingSet(compactManagedHeap: true, delayMs: 0);
+            PumpEvents(900);
+            Console.WriteLine(FormatProcRamLine("BENCH_TRAY_IDLE"));
+
+            var win = new MainWindow
+            {
+                WindowState = WindowState.Normal,
+                Width = 1320,
+                Height = 820,
+                WindowStartupLocation = WindowStartupLocation.Manual,
+                Left = -20000,
+                Top = 0,
+                ShowActivated = false,
+                ShowInTaskbar = false
+            };
+            MainWindow = win;
+            win.Show();
+            PumpEvents(350);
+
+            string[] tabKeys = { "Home", "Performance", "ApuTuning", "Cooling", "Battery", "Games", "History", "DisplayInput", "Peripherals", "Processes", "Updates", "System" };
+            foreach (var key in tabKeys)
+            {
+                win.NavigateTo(key);
+                PumpEvents(180);
+            }
+            Console.WriteLine(FormatProcRamLine("BENCH_UI_12TABS"));
+
+            win.Close();
+            PumpEvents(2100);
+            Console.WriteLine(FormatProcRamLine("BENCH_TRAY_HIBERNATED"));
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"BENCH_FAIL: {ex}");
             return 1;
         }
     }
@@ -624,8 +778,10 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        _ipcCts?.Cancel();
-        _ipcCts?.Dispose();
+        try { _showWaitReg?.Unregister(null); } catch { }
+        try { _exitWaitReg?.Unregister(null); } catch { }
+        _showWaitReg = null;
+        _exitWaitReg = null;
         _showEvent?.Dispose();
         _exitEvent?.Dispose();
 

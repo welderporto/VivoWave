@@ -31,6 +31,14 @@ public partial class GamesPage : Page
         LoadOverlayState();
         ApplyTechText();
         RefreshList();
+        if (AppState.Instance.GameDiscovery.LastScanResults is { Count: > 0 } prevFound)
+        {
+            _discovered = prevFound.ToList();
+            DiscoveredGamesList.ItemsSource = _discovered;
+            DiscoveredGamesList.Visibility = Visibility.Visible;
+            AddAllDiscoveredBtn.IsEnabled = true;
+            DiscoveredHintText.Text = $"{_discovered.Count} jogo(s) encontrado(s) no computador.";
+        }
         UpdateActiveBanner(AppState.Instance.GameWatcher.ActiveRule);
         _loading = false;
     }
@@ -42,6 +50,9 @@ public partial class GamesPage : Page
         AppState.Instance.MetricsOverlay.OverlayStateChanged -= OnOverlayStateChanged;
         AppState.Instance.MetricsOverlay.OverlayModeChanged -= OnOverlayModeChanged;
         AppState.Instance.MetricsOverlay.DragUnlockedChanged -= OnDragUnlockedChanged;
+        RulesList.ItemsSource = null;
+        DiscoveredGamesList.ItemsSource = null;
+        _discovered.Clear();
     }
 
     private void OnDragUnlockedChanged(bool unlocked)
@@ -138,6 +149,8 @@ public partial class GamesPage : Page
             ? "Detecta processos (.exe) por catálogo/DX12/Vulkan ou regra manual e alterna ACPI 0x00110019, Overlay, PERFBOOSTMODE e EcoQoS."
             : "Detecta jogos automaticamente ou por regra manual e ajusta energia e ventoinha enquanto você joga.";
         AcpiLabel.Text = tech ? "Modo ACPI (0x00110019):" : "Modo da Ventoinha:";
+        GameBoostLabel.Text = tech ? "Turbo / Limite (MHz):" : "Turbo do Processador:";
+        GameFreqBox.Visibility = tech ? Visibility.Visible : Visibility.Collapsed;
         GameEcoQoSCheck.Content = tech
             ? "Ativar EcoQoS nos apps da lista de segundo plano enquanto este jogo estiver aberto"
             : "Economizar energia nos apps em segundo plano enquanto este jogo estiver aberto";
@@ -146,7 +159,10 @@ public partial class GamesPage : Page
             : "Overlay de Métricas em Jogo (OSD)";
         OverlayDescText.Text = tech
             ? $"Mede FPS via ETW Microsoft-Windows-DxgKrnl ({AppState.Instance.MetricsOverlay.FpsBackendStatus}) sem DLL hooking. Use Ctrl+Shift+Alt + arrastar/clicar/roda."
-            : "Exibe FPS ao vivo, temperatura de CPU/GPU, RPM, potência, uso e mini-gráfico por cima do jogo sem injeção de DLL (compatível com anti-cheat).";
+            : "Exibe FPS, temperatura, ventoinha e potência em tempo real sobre o jogo.";
+        OverlayHotkeyHintText.Text = tech
+            ? "Atalho: Ctrl+Shift+Alt+O • Arrastar em jogo: Ctrl+Shift+Alt + Mouse"
+            : "Atalho: Ctrl+Shift+Alt+O";
     }
 
     private void OverlayToggle_Click(object sender, RoutedEventArgs e)
@@ -267,6 +283,7 @@ public partial class GamesPage : Page
         if (_loading) return;
         bool on = OverlayGameOnlyCheck.IsChecked == true;
         AppState.Instance.Config.Update(c => c.OverlayGameOnly = on);
+        AppState.Instance.MetricsOverlay.RefreshLifecycle();
         StatusText.Text = on
             ? "Overlay configurado para aparecer automaticamente apenas em jogos / apps 3D."
             : "Overlay configurado para permanecer visível sempre que ativado.";

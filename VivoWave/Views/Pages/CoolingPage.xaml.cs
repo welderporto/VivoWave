@@ -10,6 +10,19 @@ namespace VivoWave.Views.Pages;
 
 public partial class CoolingPage : Page
 {
+    private static SolidColorBrush Freeze(byte a, byte r, byte g, byte b)
+    {
+        var br = new SolidColorBrush(System.Windows.Media.Color.FromArgb(a, r, g, b));
+        br.Freeze();
+        return br;
+    }
+
+    private static readonly SolidColorBrush ChartGridFallback = Freeze(35, 148, 163, 184);
+    private static readonly SolidColorBrush RpmLineBrush = Freeze(255, 56, 189, 248);
+    private static readonly SolidColorBrush TempLineBrush = Freeze(255, 251, 146, 60);
+
+    private bool _loading;
+
     public CoolingPage()
     {
         InitializeComponent();
@@ -21,9 +34,12 @@ public partial class CoolingPage : Page
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        _loading = true;
         var cfg = AppState.Instance.Config.Current;
-        AlertTempBox.Text = cfg.AlertOverheatTempC.ToString();
-        AlertFanStallCheck.IsChecked = cfg.AlertFanStallEnabled;
+        int clampedTemp = Math.Clamp(cfg.AlertOverheatTempC, 75, 100);
+        AlertTempSlider.Value = clampedTemp;
+        AlertTempValueLabel.Text = $"{clampedTemp} °C";
+        AlertFanStallToggle.IsChecked = cfg.AlertFanStallEnabled;
 
         AppState.Instance.Telemetry.SnapshotUpdated += OnSnapshot;
         AppState.Instance.TechnicalDetailsChanged += OnTechChanged;
@@ -31,12 +47,14 @@ public partial class CoolingPage : Page
         if (AppState.Instance.Telemetry.Latest is { } latest)
             UpdateUi(latest);
         RedrawChart();
+        _loading = false;
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
         AppState.Instance.Telemetry.SnapshotUpdated -= OnSnapshot;
         AppState.Instance.TechnicalDetailsChanged -= OnTechChanged;
+        SparkCanvas.Children.Clear();
     }
 
     private void OnTechChanged(bool _)
@@ -53,20 +71,23 @@ public partial class CoolingPage : Page
     private void ApplyTechText()
     {
         bool tech = AppState.Instance.ShowTechnicalDetails;
+        bool exclusive = AppState.Instance.IsExclusiveModeActive;
         var hw = AppState.Instance.Hardware;
         string ep = AppState.Instance.AtkAcpi.DetectedThermalEndpointLabel;
         HeaderSubtitleText.Text = tech
             ? $"Leitura via ATKACPI 0x00110013 e perfis térmicos {ep}."
             : "Acompanhe a rotação em tempo real e escolha o perfil da ventoinha.";
 
+        CoolingInfoBanner.Visibility = tech ? Visibility.Visible : Visibility.Collapsed;
         string biosTag = string.IsNullOrWhiteSpace(hw.BiosVersion) ? "" : $" (BIOS {hw.BiosVersion})";
-        CoolingInfoTitle.Text = tech ? $"Comportamento do Firmware {hw.ShortSubtitle}{biosTag}" : "Controle Automático do Firmware";
-        CoolingInfoMsg.Text = tech
-            ? "Em muitos notebooks ASUS Vivobook/Zenbook, a BIOS não expõe curva manual ACPI (0x00110024) nem Full Speed, operando via 3 modos oficiais em ATKACPI. Escrita direta via AsusWinIO64 omitida por segurança."
-            : "Este notebook controla a velocidade da ventoinha automaticamente através de 3 modos oficiais (Silencioso, Equilibrado e Desempenho), garantindo proteção térmica.";
+        CoolingInfoTitle.Text = $"Comportamento do Firmware {hw.ShortSubtitle}{biosTag}";
+        CoolingInfoMsg.Text = "Em muitos notebooks ASUS Vivobook/Zenbook, a BIOS não expõe curva manual ACPI (0x00110024) nem Full Speed, operando via 3 modos oficiais em ATKACPI. Escrita direta via AsusWinIO64 omitida por segurança.";
+
+        CoolingModeHintText.Text = exclusive
+            ? "Alterna entre os 3 modos oficiais da ventoinha (Silencioso, Equilibrado e Desempenho)."
+            : "Ative o Controle Completo na tela Início para que o modo escolhido não seja revertido pelo MyASUS.";
 
         TempTitleLabel.Text = "Temperatura interna";
-        TempSubHintText.Text = "Sensor térmico do notebook";
     }
 
     private void OnSnapshot(TelemetrySnapshot snap)
@@ -103,8 +124,17 @@ public partial class CoolingPage : Page
             ? (tech ? $"Perfil atual: {AtkAcpiService.FanModeName(m)} ({m})" : $"Perfil atual: {AtkAcpiService.FanModeName(m)}")
             : "Perfil atual: --";
         TempBigText.Text = s.CpuTempC is double t ? $"{t:F1} °C" : "-- °C";
-        TempSubHintText.Text = s.CpuTempC is null ? "Sensor indisponível"
-            : tech ? $"Zona ACPI {s.CpuTempSource}" : "Sensor térmico do notebook";
+        TempSubHintText.Text = s.CpuTempC is not double tv
+            ? "Sensor indisponível"
+            : tech
+                ? $"Zona ACPI {s.CpuTempSource}"
+                : tv switch
+                {
+                    >= 85 => "Temperatura elevada",
+                    >= 75 => "Aquecido",
+                    >= 60 => "Moderado",
+                    _ => "Frio / Normal"
+                };
 
         BtnWhisper.Appearance = s.AcpiFanMode == 1 ? ControlAppearance.Primary : ControlAppearance.Secondary;
         BtnStandard.Appearance = s.AcpiFanMode == 0 ? ControlAppearance.Primary : ControlAppearance.Secondary;
@@ -126,15 +156,15 @@ public partial class CoolingPage : Page
         double h = SparkCanvas.ActualHeight > 10 ? SparkCanvas.ActualHeight : 130;
 
         var gridBrush = System.Windows.Application.Current?.TryFindResource("VivoChartGridBrush") as System.Windows.Media.Brush
-            ?? new SolidColorBrush(System.Windows.Media.Color.FromArgb(35, 148, 163, 184));
+            ?? ChartGridFallback;
         for (int g = 1; g <= 3; g++)
         {
             double gy = g * (h / 4.0);
             SparkCanvas.Children.Add(new Line { X1 = 0, X2 = w, Y1 = gy, Y2 = gy, Stroke = gridBrush, StrokeThickness = 1 });
         }
 
-        var rpmLine = new Polyline { Stroke = new SolidColorBrush(System.Windows.Media.Color.FromRgb(56, 189, 248)), StrokeThickness = 2.2 };
-        var tempLine = new Polyline { Stroke = new SolidColorBrush(System.Windows.Media.Color.FromRgb(251, 146, 60)), StrokeThickness = 2.2 };
+        var rpmLine = new Polyline { Stroke = RpmLineBrush, StrokeThickness = 2.2 };
+        var tempLine = new Polyline { Stroke = TempLineBrush, StrokeThickness = 2.2 };
 
         for (int i = 0; i < history.Count; i++)
         {
@@ -159,17 +189,29 @@ public partial class CoolingPage : Page
     {
         if (!AppState.Instance.IsExclusiveModeActive)
         {
-            StatusText.Text = "Ative o Controle Completo em Configurações antes de alterar o modo da ventoinha.";
+            StatusText.Text = "Ative o Controle Completo na tela Início antes de alterar o modo da ventoinha.";
             return;
         }
         StatusText.Text = AppState.Instance.AtkAcpi.SetFanMode(mode).Message;
     }
 
-    private void SaveAlerts_Click(object sender, RoutedEventArgs e)
+    private void AlertTempSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        int t = int.TryParse(AlertTempBox.Text, out int v) ? Math.Clamp(v, 70, 100) : 90;
-        AlertTempBox.Text = t.ToString();
-        bool stall = AlertFanStallCheck.IsChecked == true;
+        int t = (int)Math.Round(e.NewValue);
+        if (AlertTempValueLabel is not null)
+            AlertTempValueLabel.Text = $"{t} °C";
+        if (!IsLoaded || _loading) return;
+        PersistAlerts(t, AlertFanStallToggle.IsChecked == true);
+    }
+
+    private void SaveAlerts_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        PersistAlerts((int)Math.Round(AlertTempSlider.Value), AlertFanStallToggle.IsChecked == true);
+    }
+
+    private void PersistAlerts(int t, bool stall)
+    {
         AppState.Instance.Config.Update(c =>
         {
             c.AlertOverheatTempC = t;

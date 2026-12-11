@@ -147,8 +147,8 @@
                 </Grid>
             </Border>
 
-            <!-- Controle Completo vs MyASUS -->
-            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10">
+            <!-- Controle Completo vs MyASUS (detalhes avançados no Modo Técnico; ação principal agora na tela Início) -->
+            <Border x:Name="ExclusiveCard" Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10" Visibility="Collapsed">
                 <StackPanel>
                     <TextBlock x:Name="ExclusiveTitleText" Text="Controle Completo" FontSize="16" FontWeight="SemiBold"
                                Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,0,0,6" />
@@ -234,7 +234,7 @@
                 </Grid>
             </Border>
 
-            <!-- Exportar / Importar Configurações (JSON) -->
+            <!-- Exportar / Importar Configurações -->
             <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -242,32 +242,15 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                        <TextBlock Text="Backup de Configurações (.json)" FontWeight="SemiBold"
+                        <TextBlock Text="Backup de Configurações" FontWeight="SemiBold"
                                    Foreground="{DynamicResource VivoPrimaryTextBrush}" />
                         <TextBlock Text="Salve e restaure perfis de energia, alertas e regras de jogos em 1 clique antes de formatar o Windows."
                                    Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <ui:Button Content="Exportar (.json)" Margin="0,0,8,0" Click="ExportConfig_Click" />
-                        <ui:Button Content="Importar (.json)" Click="ImportConfig_Click" />
+                        <ui:Button Content="Exportar backup" Margin="0,0,8,0" Click="ExportConfig_Click" />
+                        <ui:Button Content="Importar backup" Click="ImportConfig_Click" />
                     </StackPanel>
-                </Grid>
-            </Border>
-
-            <!-- Atalho para a Central de Atualizações -->
-            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                        <TextBlock x:Name="CurrentVersionText" Text="Central de Atualizações (VivoWave 1.0.1 + BIOS/Drivers ASUS)" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource VivoPrimaryTextBrush}" />
-                        <TextBlock Text="A verificação de versões do VivoWave e de BIOS/drivers oficiais da ASUS agora fica dedicada na aba Atualizações no topo da janela."
-                                   Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" />
-                    </StackPanel>
-                    <ui:Button Grid.Column="1" Content="Abrir Atualizações" Appearance="Primary" Click="OpenUpdatesTab_Click" />
                 </Grid>
             </Border>
 
@@ -289,7 +272,7 @@
                     </Grid>
                     <WrapPanel>
                         <ui:Button Content="Ler Termos e Privacidade" Margin="0,0,8,0" Click="OpenTerms_Click" />
-                        <ui:Button x:Name="TestSupabaseBtn" Content="Testar conexão" Click="TestSupabase_Click" />
+                        <ui:Button x:Name="TestSupabaseBtn" Content="Testar conexão" Visibility="Collapsed" Click="TestSupabase_Click" />
                     </WrapPanel>
                 </StackPanel>
             </Border>

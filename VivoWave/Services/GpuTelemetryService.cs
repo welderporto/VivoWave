@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace VivoWave.Services;
@@ -22,10 +21,13 @@ public sealed record OverlayHardwareMetrics(
 
 /// <summary>
 /// Coleta telemetria complementar sob demanda para o Metrics Overlay (GPU/iGPU, VRAM, clock real, energia, RAM, disco e rede),
-/// utilizando APIs Win32 nativas, contadores PDH, ACPI ASUS e NVML dinâmico sem drivers extras.
+/// utilizando APIs Win32 nativas, query única PDH e NVML dinâmico, liberando todos os contadores quando o overlay é ocultado.
 /// </summary>
 public sealed class GpuTelemetryService : IDisposable
 {
+    private const uint PDH_FMT_DOUBLE = 0x00000200;
+    private const int PDH_MORE_DATA = unchecked((int)0x800007D2);
+
     private readonly AtkAcpiService _acpi;
     private readonly object _lock = new();
 
@@ -55,28 +57,29 @@ public sealed class GpuTelemetryService : IDisposable
     private NvmlGetPowerDelegate? _nvmlGetPower;
     private NvmlGetClockDelegate? _nvmlGetClock;
 
+    // Query única PDH compartilhada sob demanda (evita mapas globais de System.Diagnostics.PerformanceCounter)
+    private nint _pdhQuery;
+    private bool _pdhQueryOpenFailed;
+    private bool _pdhHasFirstSample;
+    private nint _pdhArrayBuf;
+    private int _pdhArrayBufSize;
+
     private bool _cpuPowerTried;
-    private PerformanceCounter? _cpuPowerCounter;
-
+    private nint _cCpuPower;
     private bool _cpuClockTried;
-    private PerformanceCounter? _cpuBaseFreqCounter;
-    private PerformanceCounter? _cpuPerfPctCounter;
-
+    private nint _cCpuBaseFreq;
+    private nint _cCpuPerfPct;
     private bool _gpuEngTried;
-    private DateTime _gpuEngRefreshUtc = DateTime.MinValue;
-    private readonly List<PerformanceCounter> _gpuEngCounters = new();
-
+    private nint _cGpuEng;
     private bool _vramTried;
-    private DateTime _vramRefreshUtc = DateTime.MinValue;
-    private readonly List<(PerformanceCounter Ded, PerformanceCounter Shared)> _vramCounters = new();
-
+    private nint _cVramDed;
+    private nint _cVramShared;
     private bool _diskTried;
-    private PerformanceCounter? _diskPctCounter;
-    private PerformanceCounter? _diskBytesCounter;
-
+    private nint _cDiskPct;
+    private nint _cDiskBytes;
     private bool _netTried;
-    private DateTime _netRefreshUtc = DateTime.MinValue;
-    private readonly List<(PerformanceCounter Down, PerformanceCounter Up)> _netCounters = new();
+    private nint _cNetRecv;
+    private nint _cNetSent;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct MEMORYSTATUSEX
@@ -92,8 +95,41 @@ public sealed class GpuTelemetryService : IDisposable
         public ulong ullAvailExtendedVirtual;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PDH_FMT_COUNTERVALUE_DOUBLE
+    {
+        public uint CStatus;
+        public int Reserved;
+        public double DoubleValue;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PDH_FMT_COUNTERVALUE_ITEM_DOUBLE
+    {
+        public nint szName;
+        public PDH_FMT_COUNTERVALUE_DOUBLE FmtValue;
+    }
+
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX lpBuffer);
+
+    [DllImport("pdh.dll", CharSet = CharSet.Unicode)]
+    private static extern int PdhOpenQueryW(string? szDataSource, nint dwUserData, out nint phQuery);
+
+    [DllImport("pdh.dll", CharSet = CharSet.Unicode)]
+    private static extern int PdhAddEnglishCounterW(nint hQuery, string szFullCounterPath, nint dwUserData, out nint phCounter);
+
+    [DllImport("pdh.dll")]
+    private static extern int PdhCollectQueryData(nint hQuery);
+
+    [DllImport("pdh.dll")]
+    private static extern int PdhGetFormattedCounterValue(nint hCounter, uint dwFormat, out uint lpdwType, out PDH_FMT_COUNTERVALUE_DOUBLE pValue);
+
+    [DllImport("pdh.dll", CharSet = CharSet.Unicode)]
+    private static extern int PdhGetFormattedCounterArrayW(nint hCounter, uint dwFormat, ref uint lpdwBufferSize, ref uint lpdwItemCount, nint itemBuffer);
+
+    [DllImport("pdh.dll")]
+    private static extern int PdhCloseQuery(nint hQuery);
 
     public GpuTelemetryService(AtkAcpiService acpi)
     {
@@ -137,12 +173,43 @@ public sealed class GpuTelemetryService : IDisposable
             catch { }
         }
 
-        if (needUsage && gpuUsage is null)
-            gpuUsage = ReadGpuEngineUsagePct();
+        double? vramUsedGb = null;
+        double? cpuPower = null;
+        int? realCpuClock = null;
+        int? diskPct = null;
+        double? diskMbS = null;
+        double? netDownKb = null;
+        double? netUpKb = null;
 
-        double? vramUsedGb = needVram ? ReadVramUsedGb() : null;
-        double? cpuPower = needPower ? ReadCpuPowerW() : null;
-        int? realCpuClock = needClocks ? ReadRealCpuClockMhz() : null;
+        bool needPdh = needPower || (needUsage && gpuUsage is null) || needClocks || needVram || needDisk || needNet;
+        if (needPdh)
+        {
+            lock (_lock)
+            {
+                bool needsSecondSample = EnsurePdhCounters(needPower, needUsage && gpuUsage is null, needClocks, needVram, needDisk, needNet);
+                if (_pdhQuery != 0 && PdhCollectQueryData(_pdhQuery) == 0)
+                {
+                    bool canRead = _pdhHasFirstSample && !needsSecondSample;
+                    _pdhHasFirstSample = true;
+
+                    if (canRead)
+                    {
+                        if (needUsage && gpuUsage is null)
+                            gpuUsage = ReadGpuEngineUsagePdh();
+                        if (needVram)
+                            vramUsedGb = ReadVramUsedPdh();
+                        if (needPower)
+                            cpuPower = ReadCpuPowerPdh();
+                        if (needClocks)
+                            realCpuClock = ReadRealCpuClockPdh();
+                        if (needDisk)
+                            (diskPct, diskMbS) = ReadDiskStatsPdh();
+                        if (needNet)
+                            (netDownKb, netUpKb) = ReadNetworkStatsPdh();
+                    }
+                }
+            }
+        }
 
         double ramUsedGb = 0, ramTotalGb = 0;
         int ramPct = 0;
@@ -156,9 +223,6 @@ public sealed class GpuTelemetryService : IDisposable
                 ramPct = (int)Math.Clamp(mem.dwMemoryLoad, 0, 100);
             }
         }
-
-        var (diskPct, diskMbS) = needDisk ? ReadDiskStats() : (null, null);
-        var (netDownKb, netUpKb) = needNet ? ReadNetworkStats() : (null, null);
 
         return new OverlayHardwareMetrics(
             hasDedicatedGpu,
@@ -176,6 +240,241 @@ public sealed class GpuTelemetryService : IDisposable
             diskMbS,
             netDownKb,
             netUpKb);
+    }
+
+    private bool EnsurePdhCounters(bool power, bool gpu, bool clocks, bool vram, bool disk, bool net)
+    {
+        if (_pdhQueryOpenFailed)
+            return false;
+
+        if (_pdhQuery == 0)
+        {
+            if (PdhOpenQueryW(null, 0, out _pdhQuery) != 0 || _pdhQuery == 0)
+            {
+                _pdhQueryOpenFailed = true;
+                return false;
+            }
+        }
+
+        bool addedAny = false;
+        if (power && !_cpuPowerTried)
+        {
+            _cpuPowerTried = true;
+            if (PdhAddEnglishCounterW(_pdhQuery, @"\Energy Meter(*)\Power", 0, out _cCpuPower) != 0)
+                _cCpuPower = 0;
+            else addedAny = true;
+        }
+        if (clocks && !_cpuClockTried)
+        {
+            _cpuClockTried = true;
+            if (PdhAddEnglishCounterW(_pdhQuery, @"\Processor Information(0,_Total)\Processor Frequency", 0, out _cCpuBaseFreq) != 0)
+                _cCpuBaseFreq = 0;
+            if (PdhAddEnglishCounterW(_pdhQuery, @"\Processor Information(0,_Total)\% Processor Performance", 0, out _cCpuPerfPct) != 0)
+                _cCpuPerfPct = 0;
+            if (_cCpuBaseFreq != 0 || _cCpuPerfPct != 0) addedAny = true;
+        }
+        if (gpu && !_gpuEngTried)
+        {
+            _gpuEngTried = true;
+            if (PdhAddEnglishCounterW(_pdhQuery, @"\GPU Engine(*engtype_3D)\Utilization Percentage", 0, out _cGpuEng) != 0)
+                _cGpuEng = 0;
+            else addedAny = true;
+        }
+        if (vram && !_vramTried)
+        {
+            _vramTried = true;
+            if (PdhAddEnglishCounterW(_pdhQuery, @"\GPU Adapter Memory(*)\Dedicated Usage", 0, out _cVramDed) != 0)
+                _cVramDed = 0;
+            if (PdhAddEnglishCounterW(_pdhQuery, @"\GPU Adapter Memory(*)\Shared Usage", 0, out _cVramShared) != 0)
+                _cVramShared = 0;
+            if (_cVramDed != 0) addedAny = true;
+        }
+        if (disk && !_diskTried)
+        {
+            _diskTried = true;
+            if (PdhAddEnglishCounterW(_pdhQuery, @"\PhysicalDisk(_Total)\% Disk Time", 0, out _cDiskPct) != 0)
+                _cDiskPct = 0;
+            if (PdhAddEnglishCounterW(_pdhQuery, @"\PhysicalDisk(_Total)\Disk Bytes/sec", 0, out _cDiskBytes) != 0)
+                _cDiskBytes = 0;
+            if (_cDiskPct != 0 || _cDiskBytes != 0) addedAny = true;
+        }
+        if (net && !_netTried)
+        {
+            _netTried = true;
+            if (PdhAddEnglishCounterW(_pdhQuery, @"\Network Interface(*)\Bytes Received/sec", 0, out _cNetRecv) != 0)
+                _cNetRecv = 0;
+            if (PdhAddEnglishCounterW(_pdhQuery, @"\Network Interface(*)\Bytes Sent/sec", 0, out _cNetSent) != 0)
+                _cNetSent = 0;
+            if (_cNetRecv != 0 || _cNetSent != 0) addedAny = true;
+        }
+
+        return addedAny;
+    }
+
+    private static readonly int PdhItemStride = Marshal.SizeOf<PDH_FMT_COUNTERVALUE_ITEM_DOUBLE>();
+
+    private int ReadPdhArrayCount(nint counter)
+    {
+        if (counter == 0) return 0;
+        uint sz = (uint)_pdhArrayBufSize;
+        uint count = 0;
+        int hr = PdhGetFormattedCounterArrayW(counter, PDH_FMT_DOUBLE, ref sz, ref count, _pdhArrayBuf);
+        if (hr == PDH_MORE_DATA || (sz > (uint)_pdhArrayBufSize && sz > 0))
+        {
+            int nextSize = (int)sz + 256;
+            if (_pdhArrayBuf != 0)
+                Marshal.FreeHGlobal(_pdhArrayBuf);
+            _pdhArrayBuf = Marshal.AllocHGlobal(nextSize);
+            _pdhArrayBufSize = nextSize;
+            count = 0;
+            hr = PdhGetFormattedCounterArrayW(counter, PDH_FMT_DOUBLE, ref sz, ref count, _pdhArrayBuf);
+        }
+        return (hr == 0 && count > 0 && _pdhArrayBuf != 0) ? (int)count : 0;
+    }
+
+    private (string? Name, uint Status, double Value) ReadPdhArrayAt(int index)
+    {
+        nint itemPtr = IntPtr.Add(_pdhArrayBuf, index * PdhItemStride);
+        nint szName = Marshal.ReadIntPtr(itemPtr);
+        uint status = (uint)Marshal.ReadInt32(itemPtr, 8);
+        double value = BitConverter.Int64BitsToDouble(Marshal.ReadInt64(itemPtr, 16));
+        string? name = szName != 0 ? Marshal.PtrToStringUni(szName) : null;
+        return (name, status, value);
+    }
+
+    private static double? ReadSinglePdh(nint counter)
+    {
+        if (counter == 0) return null;
+        if (PdhGetFormattedCounterValue(counter, PDH_FMT_DOUBLE, out _, out var v) == 0 && v.CStatus == 0)
+            return v.DoubleValue;
+        return null;
+    }
+
+    private double? ReadCpuPowerPdh()
+    {
+        int count = ReadPdhArrayCount(_cCpuPower);
+        if (count == 0) return null;
+
+        double? pkgMatch = null;
+        for (int i = 0; i < count; i++)
+        {
+            var (name, status, val) = ReadPdhArrayAt(i);
+            if (status != 0 || string.IsNullOrWhiteSpace(name)) continue;
+
+            if (name.Equals("CPU", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals("RAPL_Package0_PKG", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals("Package", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals("_Total", StringComparison.OrdinalIgnoreCase))
+            {
+                return val > 0 ? Math.Round(val / 1000.0, 1) : null;
+            }
+            if (pkgMatch is null && name.Contains("PKG", StringComparison.OrdinalIgnoreCase) && val > 0)
+                pkgMatch = Math.Round(val / 1000.0, 1);
+        }
+        return pkgMatch;
+    }
+
+    private int? ReadRealCpuClockPdh()
+    {
+        if (ReadSinglePdh(_cCpuBaseFreq) is double baseMhz &&
+            ReadSinglePdh(_cCpuPerfPct) is double perfPct &&
+            baseMhz > 100 && perfPct > 1)
+        {
+            return Math.Clamp((int)Math.Round(baseMhz * perfPct / 100.0), 400, 7000);
+        }
+        return null;
+    }
+
+    private int? ReadGpuEngineUsagePdh()
+    {
+        int count = ReadPdhArrayCount(_cGpuEng);
+        if (count == 0) return null;
+
+        double total = 0;
+        for (int i = 0; i < count; i++)
+        {
+            nint itemPtr = IntPtr.Add(_pdhArrayBuf, i * PdhItemStride);
+            uint status = (uint)Marshal.ReadInt32(itemPtr, 8);
+            if (status != 0) continue;
+            double val = BitConverter.Int64BitsToDouble(Marshal.ReadInt64(itemPtr, 16));
+            if (val > 0)
+                total += val;
+        }
+        return Math.Clamp((int)Math.Round(total), 0, 100);
+    }
+
+    private double? ReadVramUsedPdh()
+    {
+        int dedCount = ReadPdhArrayCount(_cVramDed);
+        if (dedCount == 0) return null;
+
+        double maxDed = 0;
+        string? maxName = null;
+        for (int i = 0; i < dedCount; i++)
+        {
+            var (name, status, val) = ReadPdhArrayAt(i);
+            if (status != 0) continue;
+            if (val >= maxDed)
+            {
+                maxDed = Math.Max(0, val);
+                maxName = name;
+            }
+        }
+
+        double sharedMatch = 0;
+        if (!string.IsNullOrWhiteSpace(maxName) && _cVramShared != 0)
+        {
+            int shCount = ReadPdhArrayCount(_cVramShared);
+            for (int i = 0; i < shCount; i++)
+            {
+                var (name, status, val) = ReadPdhArrayAt(i);
+                if (status != 0) continue;
+                if (string.Equals(name, maxName, StringComparison.OrdinalIgnoreCase))
+                {
+                    sharedMatch = Math.Max(0, val);
+                    break;
+                }
+            }
+        }
+
+        double combined = maxDed > 1024 * 1024 ? maxDed + sharedMatch * 0.25 : maxDed + sharedMatch;
+        return combined > 0 ? Math.Round(combined / (1024.0 * 1024.0 * 1024.0), 2) : null;
+    }
+
+    private (int? UsagePct, double? ThroughputMbS) ReadDiskStatsPdh()
+    {
+        int? pct = ReadSinglePdh(_cDiskPct) is double dPct ? Math.Clamp((int)Math.Round(dPct), 0, 100) : null;
+        double? mbS = ReadSinglePdh(_cDiskBytes) is double dBytes ? Math.Max(0, Math.Round(dBytes / (1024.0 * 1024.0), 1)) : null;
+        return (pct, mbS);
+    }
+
+    private (double? DownKbS, double? UpKbS) ReadNetworkStatsPdh()
+    {
+        double totalDown = 0;
+        double totalUp = 0;
+        bool hasAny = false;
+
+        int recvCount = ReadPdhArrayCount(_cNetRecv);
+        for (int i = 0; i < recvCount; i++)
+        {
+            var (name, status, val) = ReadPdhArrayAt(i);
+            if (status != 0) continue;
+            if (name is not null && name.Contains("Loopback", StringComparison.OrdinalIgnoreCase)) continue;
+            totalDown += Math.Max(0, val);
+            hasAny = true;
+        }
+
+        int sentCount = ReadPdhArrayCount(_cNetSent);
+        for (int i = 0; i < sentCount; i++)
+        {
+            var (name, status, val) = ReadPdhArrayAt(i);
+            if (status != 0) continue;
+            if (name is not null && name.Contains("Loopback", StringComparison.OrdinalIgnoreCase)) continue;
+            totalUp += Math.Max(0, val);
+            hasAny = true;
+        }
+
+        return hasAny ? (Math.Round(totalDown / 1024.0, 0), Math.Round(totalUp / 1024.0, 0)) : (null, null);
     }
 
     private void EnsureNvml()
@@ -231,316 +530,47 @@ public sealed class GpuTelemetryService : IDisposable
         }
     }
 
-    private double? ReadCpuPowerW()
+    public void ReleaseTransientResources()
     {
         lock (_lock)
         {
-            if (!_cpuPowerTried)
+            if (_pdhQuery != 0)
             {
-                _cpuPowerTried = true;
-                try
-                {
-                    if (PerformanceCounterCategory.Exists("Energy Meter"))
-                    {
-                        var cat = new PerformanceCounterCategory("Energy Meter");
-                        string[] names = cat.GetInstanceNames();
-                        string[] preferred = { "CPU", "RAPL_Package0_PKG", "Package", "_Total" };
-                        string? chosen = preferred.FirstOrDefault(p => names.Contains(p, StringComparer.OrdinalIgnoreCase))
-                                         ?? names.FirstOrDefault(n => n.Contains("PKG", StringComparison.OrdinalIgnoreCase));
-                        if (!string.IsNullOrWhiteSpace(chosen))
-                        {
-                            var pc = new PerformanceCounter("Energy Meter", "Power", chosen, readOnly: true);
-                            pc.NextValue();
-                            _cpuPowerCounter = pc;
-                        }
-                    }
-                }
-                catch { }
+                try { PdhCloseQuery(_pdhQuery); } catch { }
+                _pdhQuery = 0;
             }
-
-            if (_cpuPowerCounter is null) return null;
-            try
+            if (_pdhArrayBuf != 0)
             {
-                float mw = _cpuPowerCounter.NextValue();
-                return mw > 0 ? Math.Round(mw / 1000.0, 1) : null;
+                Marshal.FreeHGlobal(_pdhArrayBuf);
+                _pdhArrayBuf = 0;
+                _pdhArrayBufSize = 0;
             }
-            catch
-            {
-                return null;
-            }
-        }
-    }
-
-    private int? ReadRealCpuClockMhz()
-    {
-        lock (_lock)
-        {
-            if (!_cpuClockTried)
-            {
-                _cpuClockTried = true;
-                try
-                {
-                    if (PerformanceCounterCategory.Exists("Processor Information"))
-                    {
-                        _cpuBaseFreqCounter = new PerformanceCounter("Processor Information", "Processor Frequency", "0,_Total", readOnly: true);
-                        _cpuPerfPctCounter = new PerformanceCounter("Processor Information", "% Processor Performance", "0,_Total", readOnly: true);
-                        _cpuBaseFreqCounter.NextValue();
-                        _cpuPerfPctCounter.NextValue();
-                    }
-                }
-                catch
-                {
-                    _cpuBaseFreqCounter?.Dispose();
-                    _cpuPerfPctCounter?.Dispose();
-                    _cpuBaseFreqCounter = null;
-                    _cpuPerfPctCounter = null;
-                }
-            }
-
-            if (_cpuBaseFreqCounter is null || _cpuPerfPctCounter is null) return null;
-            try
-            {
-                float baseMhz = _cpuBaseFreqCounter.NextValue();
-                float perfPct = _cpuPerfPctCounter.NextValue();
-                if (baseMhz > 100 && perfPct > 1)
-                    return Math.Clamp((int)Math.Round(baseMhz * perfPct / 100.0), 400, 7000);
-            }
-            catch { }
-            return null;
-        }
-    }
-
-    private int? ReadGpuEngineUsagePct()
-    {
-        lock (_lock)
-        {
-            try
-            {
-                if (!_gpuEngTried || (DateTime.UtcNow - _gpuEngRefreshUtc).TotalSeconds > 20)
-                {
-                    _gpuEngTried = true;
-                    _gpuEngRefreshUtc = DateTime.UtcNow;
-                    foreach (var c in _gpuEngCounters) c.Dispose();
-                    _gpuEngCounters.Clear();
-
-                    if (PerformanceCounterCategory.Exists("GPU Engine"))
-                    {
-                        var cat = new PerformanceCounterCategory("GPU Engine");
-                        var instances = cat.GetInstanceNames()
-                            .Where(n => n.Contains("engtype_3D", StringComparison.OrdinalIgnoreCase))
-                            .Take(24);
-                        foreach (string inst in instances)
-                        {
-                            try
-                            {
-                                var pc = new PerformanceCounter("GPU Engine", "Utilization Percentage", inst, readOnly: true);
-                                pc.NextValue();
-                                _gpuEngCounters.Add(pc);
-                            }
-                            catch { }
-                        }
-                    }
-                }
-
-                if (_gpuEngCounters.Count == 0) return null;
-                double total = 0;
-                foreach (var c in _gpuEngCounters)
-                {
-                    try { total += c.NextValue(); } catch { }
-                }
-                return Math.Clamp((int)Math.Round(total), 0, 100);
-            }
-            catch
-            {
-                return null;
-            }
-        }
-    }
-
-    private double? ReadVramUsedGb()
-    {
-        lock (_lock)
-        {
-            try
-            {
-                if (!_vramTried || (DateTime.UtcNow - _vramRefreshUtc).TotalSeconds > 30)
-                {
-                    _vramTried = true;
-                    _vramRefreshUtc = DateTime.UtcNow;
-                    foreach (var (ded, sh) in _vramCounters)
-                    {
-                        ded.Dispose();
-                        sh.Dispose();
-                    }
-                    _vramCounters.Clear();
-
-                    if (PerformanceCounterCategory.Exists("GPU Adapter Memory"))
-                    {
-                        var cat = new PerformanceCounterCategory("GPU Adapter Memory");
-                        foreach (string inst in cat.GetInstanceNames().Take(4))
-                        {
-                            try
-                            {
-                                var ded = new PerformanceCounter("GPU Adapter Memory", "Dedicated Usage", inst, readOnly: true);
-                                var sh = new PerformanceCounter("GPU Adapter Memory", "Shared Usage", inst, readOnly: true);
-                                ded.NextValue();
-                                sh.NextValue();
-                                _vramCounters.Add((ded, sh));
-                            }
-                            catch { }
-                        }
-                    }
-                }
-
-                if (_vramCounters.Count == 0) return null;
-                double maxAdapterBytes = 0;
-                foreach (var (ded, sh) in _vramCounters)
-                {
-                    try
-                    {
-                        double d = Math.Max(0, ded.NextValue());
-                        double s = Math.Max(0, sh.NextValue());
-                        double sum = d > 1024 * 1024 ? d + s * 0.25 : d + s;
-                        if (sum > maxAdapterBytes) maxAdapterBytes = sum;
-                    }
-                    catch { }
-                }
-                return maxAdapterBytes > 0 ? Math.Round(maxAdapterBytes / (1024.0 * 1024.0 * 1024.0), 2) : null;
-            }
-            catch
-            {
-                return null;
-            }
-        }
-    }
-
-    private (int? UsagePct, double? ThroughputMbS) ReadDiskStats()
-    {
-        lock (_lock)
-        {
-            if (!_diskTried)
-            {
-                _diskTried = true;
-                try
-                {
-                    if (PerformanceCounterCategory.Exists("PhysicalDisk"))
-                    {
-                        _diskPctCounter = new PerformanceCounter("PhysicalDisk", "% Disk Time", "_Total", readOnly: true);
-                        _diskBytesCounter = new PerformanceCounter("PhysicalDisk", "Disk Bytes/sec", "_Total", readOnly: true);
-                        _diskPctCounter.NextValue();
-                        _diskBytesCounter.NextValue();
-                    }
-                }
-                catch
-                {
-                    _diskPctCounter?.Dispose();
-                    _diskBytesCounter?.Dispose();
-                    _diskPctCounter = null;
-                    _diskBytesCounter = null;
-                }
-            }
-
-            if (_diskPctCounter is null || _diskBytesCounter is null) return (null, null);
-            try
-            {
-                int pct = Math.Clamp((int)Math.Round(_diskPctCounter.NextValue()), 0, 100);
-                double mbS = Math.Max(0, Math.Round(_diskBytesCounter.NextValue() / (1024.0 * 1024.0), 1));
-                return (pct, mbS);
-            }
-            catch
-            {
-                return (null, null);
-            }
-        }
-    }
-
-    private (double? DownKbS, double? UpKbS) ReadNetworkStats()
-    {
-        lock (_lock)
-        {
-            try
-            {
-                if (!_netTried || (DateTime.UtcNow - _netRefreshUtc).TotalSeconds > 30)
-                {
-                    _netTried = true;
-                    _netRefreshUtc = DateTime.UtcNow;
-                    foreach (var (d, u) in _netCounters)
-                    {
-                        d.Dispose();
-                        u.Dispose();
-                    }
-                    _netCounters.Clear();
-
-                    if (PerformanceCounterCategory.Exists("Network Interface"))
-                    {
-                        var cat = new PerformanceCounterCategory("Network Interface");
-                        foreach (string inst in cat.GetInstanceNames().Take(8))
-                        {
-                            if (inst.Contains("Loopback", StringComparison.OrdinalIgnoreCase)) continue;
-                            try
-                            {
-                                var down = new PerformanceCounter("Network Interface", "Bytes Received/sec", inst, readOnly: true);
-                                var up = new PerformanceCounter("Network Interface", "Bytes Sent/sec", inst, readOnly: true);
-                                down.NextValue();
-                                up.NextValue();
-                                _netCounters.Add((down, up));
-                            }
-                            catch { }
-                        }
-                    }
-                }
-
-                if (_netCounters.Count == 0) return (null, null);
-                double totalDown = 0;
-                double totalUp = 0;
-                foreach (var (d, u) in _netCounters)
-                {
-                    try
-                    {
-                        totalDown += Math.Max(0, d.NextValue());
-                        totalUp += Math.Max(0, u.NextValue());
-                    }
-                    catch { }
-                }
-                return (Math.Round(totalDown / 1024.0, 0), Math.Round(totalUp / 1024.0, 0));
-            }
-            catch
-            {
-                return (null, null);
-            }
+            _pdhQueryOpenFailed = false;
+            _pdhHasFirstSample = false;
+            _cpuPowerTried = false;
+            _cCpuPower = 0;
+            _cpuClockTried = false;
+            _cCpuBaseFreq = 0;
+            _cCpuPerfPct = 0;
+            _gpuEngTried = false;
+            _cGpuEng = 0;
+            _vramTried = false;
+            _cVramDed = 0;
+            _cVramShared = 0;
+            _diskTried = false;
+            _cDiskPct = 0;
+            _cDiskBytes = 0;
+            _netTried = false;
+            _cNetRecv = 0;
+            _cNetSent = 0;
         }
     }
 
     public void Dispose()
     {
+        ReleaseTransientResources();
         lock (_lock)
         {
-            _cpuPowerCounter?.Dispose();
-            _cpuPowerCounter = null;
-            _cpuBaseFreqCounter?.Dispose();
-            _cpuBaseFreqCounter = null;
-            _cpuPerfPctCounter?.Dispose();
-            _cpuPerfPctCounter = null;
-            _diskPctCounter?.Dispose();
-            _diskPctCounter = null;
-            _diskBytesCounter?.Dispose();
-            _diskBytesCounter = null;
-
-            foreach (var c in _gpuEngCounters) c.Dispose();
-            _gpuEngCounters.Clear();
-            foreach (var (d, s) in _vramCounters)
-            {
-                d.Dispose();
-                s.Dispose();
-            }
-            _vramCounters.Clear();
-            foreach (var (d, u) in _netCounters)
-            {
-                d.Dispose();
-                u.Dispose();
-            }
-            _netCounters.Clear();
-
             if (_nvmlReady && _nvmlShutdown is not null)
             {
                 try { _nvmlShutdown(); } catch { }

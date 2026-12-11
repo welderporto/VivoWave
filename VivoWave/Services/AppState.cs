@@ -36,12 +36,22 @@ public sealed class AppState : IDisposable
     public TrayAndStartupService Tray { get; }
 
     public string? StartupOpenTab { get; set; }
+    public string? LastOpenTab { get; set; }
     public string? StartupPendingAction { get; set; }
     public bool SuppressAutoUpdateCheck { get; set; }
     private string? _pendingActionMessage;
 
     public bool SessionOnlyExclusiveMode { get; private set; }
     public bool IsExclusiveModeActive => Config.Current.ExclusiveModeEnabled || SessionOnlyExclusiveMode;
+
+    public bool IsExclusiveModeReallyActive()
+    {
+        if (!IsExclusiveModeActive)
+            return false;
+
+        int installed = AsusServices.CountInstalledMyAsusServices();
+        return installed == 0 || AsusServices.CountRunningMyAsusServices() == 0;
+    }
 
     public bool ShowTechnicalDetails => _transientTechOverride ?? Config.Current.ShowTechnicalDetails;
     private bool? _transientTechOverride;
@@ -99,12 +109,12 @@ public sealed class AppState : IDisposable
 
         Tray.FanModeSelectedFromTray += mode => IsExclusiveModeActive
             ? AtkAcpi.SetFanMode(mode)
-            : (false, "Ative o Controle Completo em Configurações.");
+            : (false, "Ative o Controle Completo na tela Início.");
 
         Tray.BatteryLimitSelectedFromTray += pct =>
         {
             if (!IsExclusiveModeActive)
-                return (false, "Ative o Controle Completo em Configurações.");
+                return (false, "Ative o Controle Completo na tela Início.");
 
             var res = AtkAcpi.SetBatteryLimit(pct, Config.Current.Custom60Validated, AsusServicesManager.IsAdministrator());
             if (res.Success)
@@ -134,6 +144,10 @@ public sealed class AppState : IDisposable
             FlickerFreeDimming.ApplyPercent(Config.Current.FlickerFreeDimmingPct);
         EvaluateOptimizedGpuMode();
         Tray.InitializeTray();
+        if (Config.Current.ExclusiveModeEnabled && AsusServicesManager.IsAdministrator() && AsusServices.CountRunningMyAsusServices() > 0)
+        {
+            _ = AsusServices.PauseMyAsusServices(persistManualStartup: true);
+        }
         Tray.MaybeReapplyBatteryOnStartup();
 
         if (SupabaseTelemetry.CanSend)
@@ -338,7 +352,7 @@ public sealed class AppState : IDisposable
         var appTheme = useLight ? ApplicationTheme.Light : ApplicationTheme.Dark;
         try
         {
-            ApplicationThemeManager.Apply(appTheme, WindowBackdropType.Mica, updateAccent: false);
+            ApplicationThemeManager.Apply(appTheme, WindowBackdropType.None, updateAccent: false);
             ApplicationAccentColorManager.Apply(System.Windows.Media.Color.FromRgb(14, 165, 233), appTheme);
         }
         catch { }
@@ -366,19 +380,24 @@ public sealed class AppState : IDisposable
 
         void SetBrush(string key, byte a, byte r, byte g, byte b)
         {
-            res[key] = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(a, r, g, b));
+            var br = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(a, r, g, b));
+            br.Freeze();
+            res[key] = br;
         }
 
         if (light)
         {
+            SetBrush("VivoWindowBgBrush", 255, 243, 246, 250);
             SetBrush("VivoPrimaryTextBrush", 255, 15, 23, 42);
             SetBrush("VivoSecondaryTextBrush", 255, 71, 85, 105);
-            SetBrush("VivoSurfaceBrush", 235, 255, 255, 255);
-            SetBrush("VivoSurfaceBorderBrush", 255, 203, 213, 225);
-            SetBrush("VivoNavDockBrush", 230, 241, 245, 249);
+            SetBrush("VivoSurfaceBrush", 242, 255, 255, 255);
+            SetBrush("VivoSurfaceBorderBrush", 255, 213, 220, 230);
+            SetBrush("VivoNavDockBrush", 215, 241, 245, 249);
+            SetBrush("VivoSidebarBrush", 215, 241, 245, 249);
+            SetBrush("VivoRightRailBrush", 232, 248, 250, 252);
             SetBrush("VivoTrayBrush", 255, 248, 250, 252);
-            SetBrush("VivoNavActiveBgBrush", 42, 2, 132, 199);
-            SetBrush("VivoNavActiveBorderBrush", 150, 2, 132, 199);
+            SetBrush("VivoNavActiveBgBrush", 34, 2, 132, 199);
+            SetBrush("VivoNavActiveBorderBrush", 255, 2, 132, 199);
             SetBrush("VivoNavActiveTextBrush", 255, 3, 105, 161);
             SetBrush("VivoWarnBgBrush", 38, 245, 158, 11);
             SetBrush("VivoWarnBorderBrush", 180, 217, 119, 6);
@@ -394,14 +413,17 @@ public sealed class AppState : IDisposable
         }
         else
         {
+            SetBrush("VivoWindowBgBrush", 255, 13, 17, 23);
             SetBrush("VivoPrimaryTextBrush", 255, 248, 250, 252);
             SetBrush("VivoSecondaryTextBrush", 255, 148, 163, 184);
-            SetBrush("VivoSurfaceBrush", 204, 30, 36, 45);
-            SetBrush("VivoSurfaceBorderBrush", 255, 48, 57, 72);
-            SetBrush("VivoNavDockBrush", 218, 22, 27, 34);
+            SetBrush("VivoSurfaceBrush", 204, 27, 34, 44);
+            SetBrush("VivoSurfaceBorderBrush", 38, 255, 255, 255);
+            SetBrush("VivoNavDockBrush", 188, 18, 23, 31);
+            SetBrush("VivoSidebarBrush", 188, 18, 23, 31);
+            SetBrush("VivoRightRailBrush", 198, 20, 26, 35);
             SetBrush("VivoTrayBrush", 255, 22, 27, 34);
-            SetBrush("VivoNavActiveBgBrush", 56, 14, 165, 233);
-            SetBrush("VivoNavActiveBorderBrush", 140, 56, 189, 248);
+            SetBrush("VivoNavActiveBgBrush", 44, 56, 189, 248);
+            SetBrush("VivoNavActiveBorderBrush", 255, 56, 189, 248);
             SetBrush("VivoNavActiveTextBrush", 255, 56, 189, 248);
             SetBrush("VivoWarnBgBrush", 48, 245, 158, 11);
             SetBrush("VivoWarnBorderBrush", 140, 245, 158, 11);
@@ -409,7 +431,7 @@ public sealed class AppState : IDisposable
             SetBrush("VivoInfoBorderBrush", 110, 56, 189, 248);
             SetBrush("VivoSuccessBgBrush", 38, 34, 197, 94);
             SetBrush("VivoSuccessBorderBrush", 110, 74, 222, 128);
-            SetBrush("VivoRowHoverBrush", 24, 255, 255, 255);
+            SetBrush("VivoRowHoverBrush", 22, 255, 255, 255);
             SetBrush("VivoChartGridBrush", 35, 255, 255, 255);
             res["TextFillColorPrimaryBrush"] = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(248, 250, 252));
             res["TextFillColorSecondaryBrush"] = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(148, 163, 184));
@@ -449,6 +471,7 @@ public sealed class AppState : IDisposable
         {
             SessionOnlyExclusiveMode = false;
             Config.Update(c => c.ExclusiveModeEnabled = true);
+            SplendidAndHotkeys.RefreshExclusiveWatcherState(true);
             _ = SupabaseTelemetry.SendEventAsync("exclusive_mode_changed", new Dictionary<string, object?> { ["active"] = true, ["always"] = true });
             var startupRes = Tray.SetAutoStartTask(true);
             return startupRes.Success
@@ -458,6 +481,7 @@ public sealed class AppState : IDisposable
 
         SessionOnlyExclusiveMode = true;
         Config.Update(c => c.ExclusiveModeEnabled = false);
+        SplendidAndHotkeys.RefreshExclusiveWatcherState(true);
         _ = SupabaseTelemetry.SendEventAsync("exclusive_mode_changed", new Dictionary<string, object?> { ["active"] = true, ["always"] = false });
         return (true, "Controle Completo ativado apenas para esta sessão (até fechar o VivoWave ou reiniciar o computador).");
     }
@@ -469,6 +493,7 @@ public sealed class AppState : IDisposable
         if (res.Success)
         {
             Config.Update(c => c.ExclusiveModeEnabled = false);
+            SplendidAndHotkeys.RefreshExclusiveWatcherState(false);
             _ = SupabaseTelemetry.SendEventAsync("exclusive_mode_changed", new Dictionary<string, object?> { ["active"] = false });
         }
         return res;
@@ -492,6 +517,7 @@ public sealed class AppState : IDisposable
 
     public void Dispose()
     {
+        MemoryHelper.StopIdleTrayWatchdog();
         try { Microsoft.Win32.SystemEvents.PowerModeChanged -= OnSystemPowerModeChangedForGpu; } catch { }
         if (SessionOnlyExclusiveMode && AsusServicesManager.IsAdministrator())
         {

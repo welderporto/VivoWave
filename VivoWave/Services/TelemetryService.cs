@@ -1,6 +1,8 @@
 using System.IO;
 using System.Management;
 using System.Runtime.InteropServices;
+using System.Text;
+using Microsoft.Win32;
 using VivoWave.Models;
 
 namespace VivoWave.Services;
@@ -53,11 +55,29 @@ public sealed class TelemetryService : IDisposable
     private bool _hasPrevCpuTimes;
 
     // Cache de dados estáticos da bateria via IOCTL_BATTERY_QUERY_INFORMATION
+    private string? _cachedBatteryDevicePath;
     private uint _cachedBatteryTag;
     private DateTime _batteryStaticUpdatedUtc = DateTime.MinValue;
     private int? _cachedDesignMwh;
     private int? _cachedFullMwh;
     private int? _cachedCycles;
+
+    // Buffers reutilizáveis para telemetria Win32 (zero alocação a cada ciclo)
+    private IntPtr _cpuFreqBuf = IntPtr.Zero;
+    private int _cpuFreqBufSize;
+    private readonly byte[] _batTagIn = new byte[4];
+    private readonly byte[] _batTagOut = new byte[4];
+    private readonly byte[] _batWaitStatus = new byte[20];
+    private readonly byte[] _batStatusOut = new byte[16];
+
+    // Leitura binária direta Perflib para Thermal Zone (sem WMI COM em Windows PT-BR)
+    private bool _perflibInitAttempted;
+    private string? _perflibThermalObjKey;
+    private int _perflibThermalObjIdx;
+    private int _perflibTempCounterIdx;
+    private int _perflibHighPrecTempCounterIdx;
+    private byte[]? _perflibBuf;
+    private bool _perflibOpened;
 
     // Query PDH persistente para temperatura ACPI sem WMI
     private IntPtr _pdhQuery = IntPtr.Zero;
@@ -70,7 +90,7 @@ public sealed class TelemetryService : IDisposable
 
     public TelemetrySnapshot? Latest { get; private set; }
     public string LogDirectory { get; }
-    public string TelemetryBackendSummary => "Win32 direto (GetSystemTimes, CallNtPowerInformation, IOCTL_BATTERY, PDH)";
+    public string TelemetryBackendSummary => "Win32 direto (GetSystemTimes, CallNtPowerInformation, IOCTL_BATTERY, Perflib/PDH)";
 
     public TelemetryService(AtkAcpiService acpi, ConfigService config)
     {
@@ -194,6 +214,21 @@ public sealed class TelemetryService : IDisposable
     [DllImport("pdh.dll")]
     private static extern int PdhCloseQuery(IntPtr hQuery);
 
+    private static readonly IntPtr HKEY_PERFORMANCE_DATA = new(unchecked((int)0x80000004));
+    private const int ERROR_MORE_DATA = 234;
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode)]
+    private static extern int RegQueryValueExW(
+        IntPtr hKey,
+        string lpValueName,
+        IntPtr lpReserved,
+        out uint lpType,
+        byte[] lpData,
+        ref uint lpcbData);
+
+    [DllImport("advapi32.dll")]
+    private static extern int RegCloseKey(IntPtr hKey);
+
     public void Start()
     {
         if (_cts is not null) return;
@@ -285,7 +320,177 @@ public sealed class TelemetryService : IDisposable
         if (pdh.TempC is not null)
             return pdh;
 
+        var perflib = ReadCpuTempPerflibDirect();
+        if (perflib.TempC is not null)
+            return perflib;
+
         return ReadCpuTempWmiFallback();
+    }
+
+    private (double? TempC, string Source) ReadCpuTempPerflibDirect()
+    {
+        lock (_sensorLock)
+        {
+            try
+            {
+                if (!_perflibInitAttempted)
+                {
+                    _perflibInitAttempted = true;
+                    InitPerflibThermalIndexes();
+                }
+
+                if (string.IsNullOrEmpty(_perflibThermalObjKey) || _perflibThermalObjIdx <= 0)
+                    return (null, string.Empty);
+
+                _perflibBuf ??= new byte[65536];
+                _perflibOpened = true;
+                uint size = (uint)_perflibBuf.Length;
+                int status = RegQueryValueExW(HKEY_PERFORMANCE_DATA, _perflibThermalObjKey, IntPtr.Zero, out _, _perflibBuf, ref size);
+                while (status == ERROR_MORE_DATA && _perflibBuf.Length < 1024 * 1024)
+                {
+                    _perflibBuf = new byte[_perflibBuf.Length * 2];
+                    size = (uint)_perflibBuf.Length;
+                    status = RegQueryValueExW(HKEY_PERFORMANCE_DATA, _perflibThermalObjKey, IntPtr.Zero, out _, _perflibBuf, ref size);
+                }
+
+                if (status != 0 || size < 64)
+                    return (null, string.Empty);
+
+                return ParsePerflibThermalZone(_perflibBuf, (int)size);
+            }
+            catch
+            {
+                return (null, string.Empty);
+            }
+        }
+    }
+
+    private void InitPerflibThermalIndexes()
+    {
+        try
+        {
+            using var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Perflib\009");
+            if (key?.GetValue("Counter") is not string[] pairs)
+                return;
+
+            for (int i = 0; i + 1 < pairs.Length; i += 2)
+            {
+                string name = pairs[i + 1];
+                if (string.Equals(name, "Thermal Zone Information", StringComparison.OrdinalIgnoreCase) &&
+                    int.TryParse(pairs[i], out int objIdx))
+                {
+                    _perflibThermalObjIdx = objIdx;
+                    _perflibThermalObjKey = objIdx.ToString();
+                }
+                else if (string.Equals(name, "Temperature", StringComparison.OrdinalIgnoreCase) &&
+                         int.TryParse(pairs[i], out int tIdx))
+                {
+                    _perflibTempCounterIdx = tIdx;
+                }
+                else if (string.Equals(name, "High Precision Temperature", StringComparison.OrdinalIgnoreCase) &&
+                         int.TryParse(pairs[i], out int hpIdx))
+                {
+                    _perflibHighPrecTempCounterIdx = hpIdx;
+                }
+            }
+        }
+        catch { }
+    }
+
+    private (double? TempC, string Source) ParsePerflibThermalZone(byte[] b, int totalValidBytes)
+    {
+        if (totalValidBytes < 40 || b[0] != 'P' || b[2] != 'E' || b[4] != 'R' || b[6] != 'F')
+            return (null, string.Empty);
+
+        int hdrLen = BitConverter.ToInt32(b, 24);
+        int numObjects = BitConverter.ToInt32(b, 28);
+        if (hdrLen < 40 || hdrLen >= totalValidBytes || numObjects <= 0)
+            return (null, string.Empty);
+
+        int pos = hdrLen;
+        (double? TempC, string Source) fallback = (null, string.Empty);
+
+        for (int objIdx = 0; objIdx < numObjects && pos + 48 <= totalValidBytes; objIdx++)
+        {
+            int objTotalLen = BitConverter.ToInt32(b, pos);
+            int objDefLen = BitConverter.ToInt32(b, pos + 4);
+            int objHdrLen = BitConverter.ToInt32(b, pos + 8);
+            int titleIdx = BitConverter.ToInt32(b, pos + 12);
+            int numCounters = BitConverter.ToInt32(b, pos + 32);
+            int numInstances = BitConverter.ToInt32(b, pos + 40);
+
+            if (objTotalLen <= 0 || pos + objTotalLen > totalValidBytes)
+                break;
+
+            if (titleIdx == _perflibThermalObjIdx && numCounters > 0 && numInstances > 0)
+            {
+                int tempOff = -1;
+                int hpTempOff = -1;
+                int cPos = pos + objHdrLen;
+
+                for (int c = 0; c < numCounters && cPos + 40 <= pos + objDefLen; c++)
+                {
+                    int cLen = BitConverter.ToInt32(b, cPos);
+                    int cTitle = BitConverter.ToInt32(b, cPos + 4);
+                    int cSize = BitConverter.ToInt32(b, cPos + 32);
+                    int cOff = BitConverter.ToInt32(b, cPos + 36);
+                    if (cLen <= 0) break;
+
+                    if (cSize == 4 && cOff >= 4)
+                    {
+                        if (cTitle == _perflibHighPrecTempCounterIdx) hpTempOff = cOff;
+                        else if (cTitle == _perflibTempCounterIdx) tempOff = cOff;
+                    }
+                    cPos += cLen;
+                }
+
+                int instPos = pos + objDefLen;
+                for (int j = 0; j < numInstances && instPos + 24 <= pos + objTotalLen; j++)
+                {
+                    int iLen = BitConverter.ToInt32(b, instPos);
+                    int nameOff = BitConverter.ToInt32(b, instPos + 16);
+                    int nameLen = BitConverter.ToInt32(b, instPos + 20);
+                    int cbPos = instPos + iLen;
+                    if (iLen <= 0 || cbPos + 4 > pos + objTotalLen) break;
+
+                    int cbLen = BitConverter.ToInt32(b, cbPos);
+                    if (cbLen <= 0 || cbPos + cbLen > pos + objTotalLen) break;
+
+                    string zoneName = string.Empty;
+                    if (nameLen >= 4 && instPos + nameOff + nameLen <= cbPos)
+                        zoneName = Encoding.Unicode.GetString(b, instPos + nameOff, nameLen - 2).TrimEnd('\0');
+
+                    double tempC = double.NaN;
+                    if (hpTempOff > 0 && hpTempOff + 4 <= cbLen)
+                    {
+                        uint raw = BitConverter.ToUInt32(b, cbPos + hpTempOff);
+                        tempC = raw / 10.0 - 273.15;
+                    }
+                    if (!(tempC is >= -20 and <= 150) && tempOff > 0 && tempOff + 4 <= cbLen)
+                    {
+                        uint rawK = BitConverter.ToUInt32(b, cbPos + tempOff);
+                        tempC = rawK - 273.15;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(zoneName) && tempC is >= -20 and <= 150)
+                    {
+                        var reading = (Math.Round(tempC, 1), zoneName);
+                        if (zoneName.Equals(@"\_TZ.THRM", StringComparison.OrdinalIgnoreCase))
+                            return reading;
+                        if (fallback.TempC is null || StringComparer.OrdinalIgnoreCase.Compare(zoneName, fallback.Source) < 0)
+                            fallback = reading;
+                    }
+
+                    instPos = cbPos + cbLen;
+                }
+
+                break;
+            }
+
+            pos += objTotalLen;
+        }
+
+        return fallback;
     }
 
     private (double? TempC, string Source) ReadCpuTempPdh()
@@ -452,24 +657,31 @@ public sealed class TelemetryService : IDisposable
         }
     }
 
-    private static double? ReadCpuFreqWin32()
+    private double? ReadCpuFreqWin32()
     {
         try
         {
-            int count = Math.Max(1, Environment.ProcessorCount);
-            int structSize = Marshal.SizeOf<PROCESSOR_POWER_INFORMATION>();
-            int totalBytes = count * structSize;
-            IntPtr buf = Marshal.AllocHGlobal(totalBytes);
-            try
+            lock (_sensorLock)
             {
-                int status = CallNtPowerInformation(ProcessorInformationLevel, IntPtr.Zero, 0, buf, totalBytes);
+                int count = Math.Max(1, Environment.ProcessorCount);
+                int structSize = Marshal.SizeOf<PROCESSOR_POWER_INFORMATION>();
+                int totalBytes = count * structSize;
+                if (_cpuFreqBuf == IntPtr.Zero || _cpuFreqBufSize != totalBytes)
+                {
+                    if (_cpuFreqBuf != IntPtr.Zero)
+                        Marshal.FreeHGlobal(_cpuFreqBuf);
+                    _cpuFreqBuf = Marshal.AllocHGlobal(totalBytes);
+                    _cpuFreqBufSize = totalBytes;
+                }
+
+                int status = CallNtPowerInformation(ProcessorInformationLevel, IntPtr.Zero, 0, _cpuFreqBuf, totalBytes);
                 if (status != 0) return null;
 
                 double sum = 0;
                 int valid = 0;
                 for (int i = 0; i < count; i++)
                 {
-                    var info = Marshal.PtrToStructure<PROCESSOR_POWER_INFORMATION>(IntPtr.Add(buf, i * structSize));
+                    var info = Marshal.PtrToStructure<PROCESSOR_POWER_INFORMATION>(IntPtr.Add(_cpuFreqBuf, i * structSize));
                     uint mhz = info.CurrentMhz > 0 ? info.CurrentMhz : info.MaxMhz;
                     if (mhz > 0)
                     {
@@ -478,10 +690,6 @@ public sealed class TelemetryService : IDisposable
                     }
                 }
                 return valid > 0 ? Math.Round(sum / valid, 0) : null;
-            }
-            finally
-            {
-                Marshal.FreeHGlobal(buf);
             }
         }
         catch
@@ -512,20 +720,28 @@ public sealed class TelemetryService : IDisposable
         }
         catch { }
 
-        string? devicePath = FindFirstBatteryDevicePath();
+        string? devicePath = _cachedBatteryDevicePath ??= FindFirstBatteryDevicePath();
         if (!string.IsNullOrWhiteSpace(devicePath))
         {
             IntPtr hBat = CreateFileW(devicePath, GENERIC_READ | GENERIC_WRITE,
                 FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero, OPEN_EXISTING, 0, IntPtr.Zero);
+            if (hBat == new IntPtr(-1))
+            {
+                _cachedBatteryDevicePath = FindFirstBatteryDevicePath();
+                if (!string.IsNullOrWhiteSpace(_cachedBatteryDevicePath))
+                {
+                    hBat = CreateFileW(_cachedBatteryDevicePath, GENERIC_READ | GENERIC_WRITE,
+                        FILE_SHARE_READ | FILE_SHARE_WRITE, IntPtr.Zero, OPEN_EXISTING, 0, IntPtr.Zero);
+                }
+            }
             if (hBat != new IntPtr(-1))
             {
                 try
                 {
-                    byte[] tagIn = BitConverter.GetBytes((uint)0);
-                    byte[] tagOut = new byte[4];
-                    if (DeviceIoControl(hBat, IOCTL_BATTERY_QUERY_TAG, tagIn, 4, tagOut, 4, out _, IntPtr.Zero))
+                    Array.Clear(_batTagIn, 0, 4);
+                    if (DeviceIoControl(hBat, IOCTL_BATTERY_QUERY_TAG, _batTagIn, 4, _batTagOut, 4, out _, IntPtr.Zero))
                     {
-                        uint tag = BitConverter.ToUInt32(tagOut, 0);
+                        uint tag = BitConverter.ToUInt32(_batTagOut, 0);
                         if (tag != 0)
                         {
                             lock (_sensorLock)
@@ -538,9 +754,7 @@ public sealed class TelemetryService : IDisposable
                                 if (refreshStatic)
                                 {
                                     byte[] qIn = new byte[12];
-                                    BitConverter.GetBytes(tag).CopyTo(qIn, 0);
-                                    BitConverter.GetBytes(0u).CopyTo(qIn, 4); // BatteryInformation
-                                    BitConverter.GetBytes(0u).CopyTo(qIn, 8);
+                                    BitConverter.TryWriteBytes(qIn.AsSpan(0, 4), tag);
                                     byte[] qOut = new byte[36];
                                     if (DeviceIoControl(hBat, IOCTL_BATTERY_QUERY_INFORMATION, qIn, 12, qOut, 36, out uint retInfo, IntPtr.Zero) && retInfo >= 36)
                                     {
@@ -561,15 +775,14 @@ public sealed class TelemetryService : IDisposable
                                 cycles = _cachedCycles;
                             }
 
-                            byte[] waitStatus = new byte[20];
-                            BitConverter.GetBytes(tag).CopyTo(waitStatus, 0);
-                            byte[] statusOut = new byte[16];
-                            if (DeviceIoControl(hBat, IOCTL_BATTERY_QUERY_STATUS, waitStatus, 20, statusOut, 16, out uint retSt, IntPtr.Zero) && retSt >= 16)
+                            Array.Clear(_batWaitStatus, 0, 20);
+                            BitConverter.TryWriteBytes(_batWaitStatus.AsSpan(0, 4), tag);
+                            if (DeviceIoControl(hBat, IOCTL_BATTERY_QUERY_STATUS, _batWaitStatus, 20, _batStatusOut, 16, out uint retSt, IntPtr.Zero) && retSt >= 16)
                             {
-                                uint powerState = BitConverter.ToUInt32(statusOut, 0);
-                                uint capacity = BitConverter.ToUInt32(statusOut, 4);
-                                uint voltage = BitConverter.ToUInt32(statusOut, 8);
-                                int rawRate = BitConverter.ToInt32(statusOut, 12);
+                                uint powerState = BitConverter.ToUInt32(_batStatusOut, 0);
+                                uint capacity = BitConverter.ToUInt32(_batStatusOut, 4);
+                                uint voltage = BitConverter.ToUInt32(_batStatusOut, 8);
+                                int rawRate = BitConverter.ToInt32(_batStatusOut, 12);
 
                                 powerOnline = (powerState & BATTERY_POWER_ON_LINE) != 0;
                                 discharging = (powerState & BATTERY_DISCHARGING) != 0;
@@ -751,6 +964,18 @@ public sealed class TelemetryService : IDisposable
                 _pdhQuery = IntPtr.Zero;
                 _pdhTempCounter = IntPtr.Zero;
             }
+            if (_cpuFreqBuf != IntPtr.Zero)
+            {
+                Marshal.FreeHGlobal(_cpuFreqBuf);
+                _cpuFreqBuf = IntPtr.Zero;
+                _cpuFreqBufSize = 0;
+            }
+            if (_perflibOpened)
+            {
+                try { RegCloseKey(HKEY_PERFORMANCE_DATA); } catch { }
+                _perflibOpened = false;
+            }
+            _perflibBuf = null;
         }
     }
 }

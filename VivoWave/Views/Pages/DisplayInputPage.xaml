@@ -39,7 +39,7 @@
             <!-- Taxa de Atualização da Tela (Hz) -->
             <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,10">
                 <StackPanel>
-                    <Grid Margin="0,0,0,10">
+                    <Grid x:Name="RefreshHeaderGrid" Margin="0,0,0,10">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
@@ -57,7 +57,7 @@
                         </StackPanel>
                         <ui:ToggleSwitch x:Name="AutoRefreshToggle" Grid.Column="1" Content="Automático" VerticalAlignment="Center" Click="AutoRefreshToggle_Click" />
                     </Grid>
-                    <Grid>
+                    <Grid x:Name="RefreshRatesRowGrid">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="165" />
@@ -85,9 +85,9 @@
                                 <ui:SymbolIcon Symbol="WeatherSunny24" Foreground="#F59E0B" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </Border>
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock x:Name="DimmingTitleText" Text="Escurecimento Sem Cintilação (Flicker-Free)" FontWeight="SemiBold"
+                                <TextBlock x:Name="DimmingTitleText" Text="Escurecimento Sem Cintilação" FontWeight="SemiBold"
                                            Foreground="{DynamicResource VivoPrimaryTextBrush}" />
-                                <TextBlock Text="Reduz o brilho por rampa gama suave sem alterar o PWM (ideal para painéis OLED à noite)."
+                                <TextBlock x:Name="DimmingDescText" Text="Reduz o brilho suavemente pela tela, ideal para usar à noite sem forçar a vista."
                                            Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" />
                             </StackPanel>
                         </StackPanel>
@@ -182,10 +182,7 @@
                                        Foreground="{DynamicResource VivoSecondaryTextBrush}" FontSize="12" TextWrapping="Wrap" />
                         </StackPanel>
                     </StackPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <ui:Button Content="Ativar" Appearance="Primary" Margin="0,0,6,0" Click="FnLockOn_Click" />
-                        <ui:Button Content="Desativar" Click="FnLockOff_Click" />
-                    </StackPanel>
+                    <ui:ToggleSwitch x:Name="FnLockToggle" Grid.Column="1" VerticalAlignment="Center" Click="FnLockToggle_Click" />
                 </Grid>
             </Border>
 
@@ -222,8 +219,8 @@
                         </StackPanel>
                     </Grid>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <ui:Button Content="Acender" Margin="0,0,6,0" Click="MicLedOn_Click" />
-                        <ui:Button Content="Apagar" Click="MicLedOff_Click" />
+                        <ui:Button x:Name="BtnMicOn" Content="Acender" Margin="0,0,6,0" Click="MicLedOn_Click" />
+                        <ui:Button x:Name="BtnMicOff" Content="Apagar" Click="MicLedOff_Click" />
                     </StackPanel>
                 </Grid>
             </Border>
@@ -232,14 +229,21 @@
                 <StackPanel>
                     <TextBlock x:Name="FnF12TitleText" Text="Atalho Fn+F12" FontSize="16" FontWeight="SemiBold"
                                Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,0,0,10" />
-                    <ComboBox x:Name="FnF12ActionCombo" Margin="0,0,0,8">
+                    <ComboBox x:Name="FnF12ActionCombo" Margin="0,0,0,8" SelectionChanged="FnF12ActionCombo_SelectionChanged">
                         <ComboBoxItem Content="Abrir o VivoWave" Tag="OpenApp" />
                         <ComboBoxItem Content="Trocar modo da ventoinha (Silencioso → Equilibrado → Desempenho)" Tag="CycleProfile" />
                         <ComboBoxItem Content="Abrir um aplicativo personalizado" Tag="Custom" />
                         <ComboBoxItem Content="Nenhuma ação" Tag="None" />
                     </ComboBox>
-                    <ui:TextBox x:Name="FnF12CustomBox" PlaceholderText="Caminho do programa (se escolheu 'Abrir um aplicativo personalizado')" Margin="0,0,0,10" />
-                    <ui:Button Content="Salvar ação de Fn+F12" Appearance="Primary" Click="SaveFnF12_Click" />
+                    <Grid x:Name="FnF12CustomRowPanel" Visibility="Collapsed" Margin="0,2,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ui:TextBox x:Name="FnF12CustomBox" PlaceholderText="Escolha ou cole o caminho do programa (.exe)" Margin="0,0,8,0" />
+                        <ui:Button Grid.Column="1" Content="Procurar..." Click="BrowseFnF12Exe_Click" />
+                    </Grid>
+                    <ui:Button x:Name="SaveFnF12Btn" Content="Salvar ação de Fn+F12" Appearance="Primary" Visibility="Collapsed" Click="SaveFnF12_Click" />
                 </StackPanel>
             </Border>
 

@@ -69,8 +69,6 @@ public partial class SystemPage : Page
         }
         if (TrayIconCombo.SelectedIndex < 0) TrayIconCombo.SelectedIndex = 0;
 
-        CurrentVersionText.Text = $"Central de Atualizações (VivoWave {UpdateCheckService.GetCurrentVersion()} + BIOS/Drivers ASUS)";
-
         bool isAdmin = AsusServicesManager.IsAdministrator();
         AdminAccessCard.Visibility = isAdmin ? Visibility.Collapsed : Visibility.Visible;
         if (!isAdmin)
@@ -96,8 +94,11 @@ public partial class SystemPage : Page
             ? "Reverte Overlay AC/DC, PERFBOOSTMODE, PROCFREQMAX e HIBERNATEIDLE para o snapshot capturado na primeira abertura."
             : "Reverte os ajustes de energia e hibernação para como estavam antes de abrir o aplicativo pela primeira vez.";
 
+        ExclusiveCard.Visibility = tech ? Visibility.Visible : Visibility.Collapsed;
         ServicesList.Visibility = tech ? Visibility.Visible : Visibility.Collapsed;
         AcpiDiagSection.Visibility = tech ? Visibility.Visible : Visibility.Collapsed;
+        TestSupabaseBtn.Visibility = tech ? Visibility.Visible : Visibility.Collapsed;
+        RefreshServicesBtn.Visibility = tech ? Visibility.Visible : Visibility.Collapsed;
 
         RefreshServices();
 
@@ -121,6 +122,7 @@ public partial class SystemPage : Page
         var list = AppState.Instance.AsusServices.GetStatuses();
         int installed = AppState.Instance.AsusServices.CountInstalledMyAsusServices();
         int running = list.Count(s => !s.IsTouchpadService && s.Status == "Running");
+        bool exclusivePref = AppState.Instance.IsExclusiveModeActive;
 
         if (installed == 0)
         {
@@ -135,6 +137,12 @@ public partial class SystemPage : Page
             AsusSummaryText.Text = AppState.Instance.SessionOnlyExclusiveMode
                 ? $"Status atual: Controle Completo ATIVO apenas nesta sessão — 0 de {installed} serviços do MyASUS em execução (todos pausados; touchpad preservado)."
                 : $"Status atual: Controle Completo ATIVO — 0 de {installed} serviços do MyASUS em execução (todos pausados; touchpad preservado).";
+        }
+        else if (exclusivePref)
+        {
+            PauseAsusBtn.Content = "Pausar serviços ativos novamente";
+            PauseAsusBtn.Appearance = Wpf.Ui.Controls.ControlAppearance.Primary;
+            AsusSummaryText.Text = $"Status atual: Controle Parcial ({running} de {installed} serviço(s) do MyASUS voltou a rodar em segundo plano).";
         }
         else
         {
@@ -212,6 +220,8 @@ public partial class SystemPage : Page
         var res = AppState.Instance.ActivateExclusiveMode(always);
         StatusText.Text = res.Message;
         RefreshServices();
+        if (Window.GetWindow(this) is MainWindow mw)
+            mw.RefreshControlStatusFromChild();
         _loading = true;
         AutoStartToggle.IsChecked = AppState.Instance.Tray.IsAutoStartTaskRegistered();
         _loading = false;
@@ -229,6 +239,8 @@ public partial class SystemPage : Page
         var res = AppState.Instance.DeactivateExclusiveMode();
         StatusText.Text = res.Message;
         RefreshServices();
+        if (Window.GetWindow(this) is MainWindow mw)
+            mw.RefreshControlStatusFromChild();
     }
 
     private void RefreshServices_Click(object sender, RoutedEventArgs e) => RefreshServices();
@@ -357,12 +369,6 @@ public partial class SystemPage : Page
         {
             TestSupabaseBtn.IsEnabled = true;
         }
-    }
-
-    private void OpenUpdatesTab_Click(object sender, RoutedEventArgs e)
-    {
-        if (Window.GetWindow(this) is MainWindow mw)
-            mw.NavigateTo("Updates");
     }
 
     private void RunAcpiDiag_Click(object sender, RoutedEventArgs e)

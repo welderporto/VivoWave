@@ -101,35 +101,43 @@
                         </Grid.RowDefinitions>
 
                         <TextBlock x:Name="AcAcpiLabel" Grid.Row="0" Grid.Column="0" Text="Modo da Ventoinha:" VerticalAlignment="Center" Margin="0,6,12,6" />
-                        <ComboBox x:Name="AcAcpiCombo" Grid.Row="0" Grid.Column="1" Margin="0,4">
+                        <ComboBox x:Name="AcAcpiCombo" Grid.Row="0" Grid.Column="1" Margin="0,4" SelectionChanged="AcCombo_SelectionChanged">
                             <ComboBoxItem Content="Equilibrado" Tag="0" />
                             <ComboBoxItem Content="Silencioso" Tag="1" />
                             <ComboBoxItem Content="Desempenho" Tag="2" />
                         </ComboBox>
 
                         <TextBlock Grid.Row="1" Grid.Column="0" Text="Modo de Energia do Windows:" VerticalAlignment="Center" Margin="0,6,12,6" />
-                        <ComboBox x:Name="AcOverlayCombo" Grid.Row="1" Grid.Column="1" Margin="0,4">
+                        <ComboBox x:Name="AcOverlayCombo" Grid.Row="1" Grid.Column="1" Margin="0,4" SelectionChanged="AcCombo_SelectionChanged">
                             <ComboBoxItem Content="Melhor Eficiência" Tag="961cc777-2547-4f9d-8174-7d86181b8a7a" />
                             <ComboBoxItem Content="Equilibrado" Tag="00000000-0000-0000-0000-000000000000" />
                             <ComboBoxItem Content="Melhor Desempenho" Tag="ded574b5-45a0-4f42-8737-46345c09c238" />
                         </ComboBox>
 
                         <TextBlock x:Name="AcBoostLabel" Grid.Row="2" Grid.Column="0" Text="Turbo do Processador:" VerticalAlignment="Center" Margin="0,6,12,6" />
-                        <ComboBox x:Name="AcBoostCombo" Grid.Row="2" Grid.Column="1" Margin="0,4">
+                        <ComboBox x:Name="AcBoostCombo" Grid.Row="2" Grid.Column="1" Margin="0,4" SelectionChanged="AcCombo_SelectionChanged">
                             <ComboBoxItem Content="Desativado (Mais Frio)" Tag="0" />
                             <ComboBoxItem Content="Habilitado" Tag="1" />
-                            <ComboBoxItem Content="Máximo (Agressivo)" Tag="2" />
-                            <ComboBoxItem Content="Equilibrado (Eficiente)" Tag="3" />
-                            <ComboBoxItem Content="Eficiente Rápido" Tag="4" />
+                            <ComboBoxItem Content="Máximo" Tag="2" />
+                            <ComboBoxItem Content="Eficiente" Tag="3" />
+                            <ComboBoxItem Content="Balanceado" Tag="4" />
                         </ComboBox>
 
-                        <TextBlock x:Name="AcFreqLabel" Grid.Row="3" Grid.Column="0" Text="Limite de Velocidade (MHz, 0 = máximo):" VerticalAlignment="Center" Margin="0,6,12,6" />
-                        <ui:TextBox x:Name="AcFreqBox" Grid.Row="3" Grid.Column="1" Margin="0,4" Text="0" />
+                        <TextBlock x:Name="AcFreqLabel" Grid.Row="3" Grid.Column="0" Text="Limite de Velocidade:" VerticalAlignment="Center" Margin="0,6,12,6" />
+                        <Grid Grid.Row="3" Grid.Column="1" Margin="0,4">
+                            <ComboBox x:Name="AcFreqCombo" SelectionChanged="AcFreqCombo_SelectionChanged">
+                                <ComboBoxItem Content="Sem limite (Máximo)" Tag="0" />
+                                <ComboBoxItem Content="3500 MHz (Moderado)" Tag="3500" />
+                                <ComboBoxItem Content="3000 MHz (Econômico)" Tag="3000" />
+                                <ComboBoxItem Content="2400 MHz (Silencioso)" Tag="2400" />
+                            </ComboBox>
+                            <ui:TextBox x:Name="AcFreqBox" Text="0" Visibility="Collapsed" />
+                        </Grid>
 
-                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Desempenho Mínimo (%):" VerticalAlignment="Center" Margin="0,6,12,6" />
+                        <TextBlock x:Name="AcMinPctLabel" Grid.Row="4" Grid.Column="0" Text="Desempenho Mínimo (%):" VerticalAlignment="Center" Margin="0,6,12,6" />
                         <ui:TextBox x:Name="AcMinPctBox" Grid.Row="4" Grid.Column="1" Margin="0,4" Text="5" />
                     </Grid>
-                    <ui:Button Content="Aplicar Perfil na Tomada" Appearance="Primary" Margin="0,12,0,0" Click="ApplyAc_Click" />
+                    <ui:Button x:Name="ApplyAcBtn" Content="Aplicar Perfil na Tomada" Appearance="Primary" Margin="0,12,0,0" Click="ApplyAc_Click" />
                 </StackPanel>
             </Border>
 
@@ -157,50 +165,44 @@
                         </Grid.RowDefinitions>
 
                         <TextBlock x:Name="DcAcpiLabel" Grid.Row="0" Grid.Column="0" Text="Modo da Ventoinha:" VerticalAlignment="Center" Margin="0,6,12,6" />
-                        <ComboBox x:Name="DcAcpiCombo" Grid.Row="0" Grid.Column="1" Margin="0,4">
+                        <ComboBox x:Name="DcAcpiCombo" Grid.Row="0" Grid.Column="1" Margin="0,4" SelectionChanged="DcCombo_SelectionChanged">
                             <ComboBoxItem Content="Equilibrado" Tag="0" />
                             <ComboBoxItem Content="Silencioso" Tag="1" />
                             <ComboBoxItem Content="Desempenho" Tag="2" />
                         </ComboBox>
 
                         <TextBlock Grid.Row="1" Grid.Column="0" Text="Modo de Energia do Windows:" VerticalAlignment="Center" Margin="0,6,12,6" />
-                        <ComboBox x:Name="DcOverlayCombo" Grid.Row="1" Grid.Column="1" Margin="0,4">
+                        <ComboBox x:Name="DcOverlayCombo" Grid.Row="1" Grid.Column="1" Margin="0,4" SelectionChanged="DcCombo_SelectionChanged">
                             <ComboBoxItem Content="Melhor Eficiência" Tag="961cc777-2547-4f9d-8174-7d86181b8a7a" />
                             <ComboBoxItem Content="Equilibrado" Tag="00000000-0000-0000-0000-000000000000" />
                             <ComboBoxItem Content="Melhor Desempenho" Tag="ded574b5-45a0-4f42-8737-46345c09c238" />
                         </ComboBox>
 
                         <TextBlock x:Name="DcBoostLabel" Grid.Row="2" Grid.Column="0" Text="Turbo do Processador:" VerticalAlignment="Center" Margin="0,6,12,6" />
-                        <ComboBox x:Name="DcBoostCombo" Grid.Row="2" Grid.Column="1" Margin="0,4">
+                        <ComboBox x:Name="DcBoostCombo" Grid.Row="2" Grid.Column="1" Margin="0,4" SelectionChanged="DcCombo_SelectionChanged">
                             <ComboBoxItem Content="Desativado (Mais Frio)" Tag="0" />
                             <ComboBoxItem Content="Habilitado" Tag="1" />
-                            <ComboBoxItem Content="Máximo (Agressivo)" Tag="2" />
-                            <ComboBoxItem Content="Equilibrado (Eficiente)" Tag="3" />
-                            <ComboBoxItem Content="Eficiente Rápido" Tag="4" />
+                            <ComboBoxItem Content="Máximo" Tag="2" />
+                            <ComboBoxItem Content="Eficiente" Tag="3" />
+                            <ComboBoxItem Content="Balanceado" Tag="4" />
                         </ComboBox>
 
-                        <TextBlock x:Name="DcFreqLabel" Grid.Row="3" Grid.Column="0" Text="Limite de Velocidade (MHz, 0 = máximo):" VerticalAlignment="Center" Margin="0,6,12,6" />
-                        <ui:TextBox x:Name="DcFreqBox" Grid.Row="3" Grid.Column="1" Margin="0,4" Text="3500" />
+                        <TextBlock x:Name="DcFreqLabel" Grid.Row="3" Grid.Column="0" Text="Limite de Velocidade:" VerticalAlignment="Center" Margin="0,6,12,6" />
+                        <Grid Grid.Row="3" Grid.Column="1" Margin="0,4">
+                            <ComboBox x:Name="DcFreqCombo" SelectionChanged="DcFreqCombo_SelectionChanged">
+                                <ComboBoxItem Content="Sem limite (Máximo)" Tag="0" />
+                                <ComboBoxItem Content="3500 MHz (Moderado)" Tag="3500" />
+                                <ComboBoxItem Content="3000 MHz (Econômico)" Tag="3000" />
+                                <ComboBoxItem Content="2400 MHz (Silencioso)" Tag="2400" />
+                            </ComboBox>
+                            <ui:TextBox x:Name="DcFreqBox" Text="3500" Visibility="Collapsed" />
+                        </Grid>
 
-                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Desempenho Mínimo (%):" VerticalAlignment="Center" Margin="0,6,12,6" />
+                        <TextBlock x:Name="DcMinPctLabel" Grid.Row="4" Grid.Column="0" Text="Desempenho Mínimo (%):" VerticalAlignment="Center" Margin="0,6,12,6" />
                         <ui:TextBox x:Name="DcMinPctBox" Grid.Row="4" Grid.Column="1" Margin="0,4" Text="5" />
                     </Grid>
-                    <ui:Button Content="Aplicar Perfil na Bateria" Appearance="Primary" Margin="0,12,0,0" Click="ApplyDc_Click" />
+                    <ui:Button x:Name="ApplyDcBtn" Content="Aplicar Perfil na Bateria" Appearance="Primary" Margin="0,12,0,0" Click="ApplyDc_Click" />
                 </StackPanel>
-            </Border>
-
-            <Border Background="{DynamicResource VivoInfoBgBrush}"
-                    BorderBrush="{DynamicResource VivoInfoBorderBrush}"
-                    BorderThickness="1" CornerRadius="10" Padding="14,11">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <ui:SymbolIcon Symbol="Info24" Foreground="#38BDF8" FontSize="18" Margin="0,0,10,0" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="Quer trocar tudo em 1 clique ou ativar o ajuste automático por temperatura? Use a aba 'Processador' na barra superior."
-                               Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                </Grid>
             </Border>
 
             <TextBlock x:Name="StatusText" Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="2,10,0,0" TextWrapping="Wrap" />

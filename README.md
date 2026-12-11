@@ -13,12 +13,12 @@
 ![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D6?style=for-the-badge)
 ![.NET](https://img.shields.io/badge/.NET-8.0%20WPF-512BD4?style=for-the-badge)
 ![ASUS](https://img.shields.io/badge/ASUS-MyASUS%20%2F%20ATKACPI-00539B?style=for-the-badge)
-![Versão](https://img.shields.io/badge/Vers%C3%A3o-1.0.1-0EA5E9?style=for-the-badge)
+![Versão](https://img.shields.io/badge/Vers%C3%A3o-1.1.0-0EA5E9?style=for-the-badge)
 ![Licença](https://img.shields.io/badge/Licen%C3%A7a-MIT-22C55E?style=for-the-badge)
 ![Driver](https://img.shields.io/badge/Sem-WinRing0-16A34A?style=for-the-badge)
-[![VirusTotal](https://img.shields.io/badge/VirusTotal-0%2F53%20v1.0.1-16A34A?style=for-the-badge)](https://www.virustotal.com/gui/file/0ad986552db5bfc2df55936f2b8df86a11efbc259fbceec7c63a686cbc004de1)
+[![VirusTotal](https://img.shields.io/badge/VirusTotal-0%2F66%20v1.1.0-16A34A?style=for-the-badge)](https://www.virustotal.com/gui/file/5c6d1e2c6c871d2f12c846829fdcf0eec73d4a42dba79dcbe144d06c0e092e7b)
 
-[Baixar Instalador (v1.0.1)](https://github.com/welderporto/VivoWave/releases/download/v1.0.1/VivoWave-Setup-1.0.1.exe) · [Código-Fonte (.zip)](https://github.com/welderporto/VivoWave/releases/download/v1.0.1/VivoWave-1.0.1-source.zip) · [Release Oficial](https://github.com/welderporto/VivoWave/releases)
+[Baixar Instalador (v1.1.0)](https://github.com/welderporto/VivoWave/releases/download/v1.1.0/VivoWave-Setup-1.1.0.exe) · [Código-Fonte (.zip)](https://github.com/welderporto/VivoWave/releases/download/v1.1.0/VivoWave-1.1.0-source.zip) · [Release Oficial](https://github.com/welderporto/VivoWave/releases)
 
 </div>
 
@@ -70,18 +70,18 @@ O **VivoWave** foi projetado para substituir ou complementar os controles do **M
 
 | Aba | Função Principal | Destaques |
 | :--- | :--- | :--- |
-| **Início** | Visão geral e atalhos rápidos | Medidores circulares (gauges), mini-gráficos (sparklines), selos de status ao vivo, RPM da CPU e GPU, troca da ventoinha e **Modo Economia Extrema / Apresentação em 1 clique** |
+| **Início** | Visão geral, Controle Completo e atalhos | Medidores circulares (gauges), mini-gráficos (sparklines), card direto do **Controle Completo**, selos de status ao vivo, RPM da CPU e GPU, Perfis Rápidos e **Modo Apresentação** |
 | **Desempenho** | Perfis automáticos AC / DC e GPU | Troca automática entre tomada e bateria para Overlay, Turbo (`PERFBOOSTMODE`), teto de frequência (`PROCFREQMAX`) e seletor de **Modo de GPU (Eco / Padrão / Otimizado / Ultimate)** em modelos dual-GPU |
-| **Processador** | Ajuste térmico e estabilidade | Presets calibrados, Modo Adaptativo automático sem driver, diagnóstico de estabilidade e PawnIO SMU opcional (AMD) |
-| **Ventoinha** | Controle e curva ao vivo | Seleção dos 3 modos oficiais do firmware, RPM da CPU e 2ª ventoinha GPU (`0x00110014`), gráfico ao vivo e alertas térmicos |
+| **Processador** | Ajuste térmico e energia | Presets calibrados, Modo Adaptativo automático sem driver e PawnIO SMU opcional (AMD) |
+| **Ventoinha** | Controle e curva ao vivo | Seleção dos 3 modos oficiais do firmware, RPM da CPU e 2ª ventoinha GPU (`0x00110014`), gráfico ao vivo e alertas térmicos configuráveis por slider |
 | **Bateria** | Longevidade e proteção S0 | Limite em 80% ou 100%, viagem 24h, reaplicação ao ligar, hibernação na bateria e leitura direta via `IOCTL_BATTERY` |
-| **Jogos** | Identificador automático e Overlay | **Overlay de Métricas 2.0 (OSD)** em 5 modos (inclui **Completo** e **Personalizado** item a item), botão **Destravar para arrastar**, `1% Low`, `VRAM`, Clock real, SSD, Rede e varredura Steam/Epic/Riot/GOG/Xbox |
-| **Histórico** | Gráficos e exportação CSV | Gráficos históricos locais e exportação diária para Excel em português do Brasil (`;` e `,`) |
+| **Jogos** | Identificador automático e Overlay | **Overlay de Métricas (OSD)** em 5 modos (inclui **Completo** e **Personalizado** item a item), botão **Destravar para arrastar**, `1% Low`, `VRAM`, Clock real, SSD, Rede e varredura Steam/Epic/Riot/GOG/Xbox |
+| **Histórico** | Gráficos, estabilidade e CSV | Gráficos históricos locais, **Verificação de Estabilidade do Sistema** (WHEA / TDR / Kernel-Power 41) e exportação diária para Excel em português do Brasil (`;` e `,`) |
 | **Tela & Teclado** | Cor, Hz, Flicker-Free e teclas | Perfis Splendid, troca automática de Hz AC/DC, **Escurecimento Sem Cintilação (Flicker-Free)**, Overdrive do painel (`0x00050019`), Boot Sound (`0x00130022`), brilho do teclado (`0x00050021`), `Fn-Lock` e `Fn+F12` |
 | **Periféricos** | USB HID ASUS & Aura RGB | Detecção e controle direto via USB HID (`HidSharp`) de **Mouses ROG/TUF** (DPI, polling rate, lift-off, RGB, bateria), **Teclados ROG** (Aura, bateria), **Headsets ROG** (EQ 10 bandas, sidetone, redução de ruído, ANC), receptor **ROG OMNI** e **Aura RGB do notebook** |
-| **2º Plano** | Eficiência com `EcoQoS` | Aplicação individual ou automática do modo de eficiência do Windows 11 para reduzir aquecimento e consumo |
+| **2º Plano** | Eficiência com `EcoQoS` | Cartões com ícone real do Windows, agrupamento de processos, barra de RAM, chips de apps fixados e filtro automático de processos técnicos |
 | **Atualizações** | Central de Atualizações | Status direto do VivoWave e da BIOS/Drivers oficiais ASUS com filtros, busca e explicação de cada pacote |
-| **Configurações** | Preferências, backup e bandeja | Temas Claro/Escuro, ícone dinâmico na bandeja, backup `.json`, Modo Monitor Externo, Controle Completo e atalho para Atualizações |
+| **Configurações** | Preferências, backup e bandeja | Temas Claro/Escuro, ícone dinâmico na bandeja, backup, Modo Monitor Externo e inicialização automática |
 
 ---
 
@@ -93,22 +93,22 @@ O **VivoWave** foi projetado para substituir ou complementar os controles do **M
 4. **Ícone Dinâmico na Bandeja, Backup JSON e Verificador de Atualizações:** acompanhe a temperatura ou a carga da bateria diretamente perto do relógio, faça backup e restauração completa das configurações em `.json` e verifique novas versões no GitHub com 1 clique.
 5. **Modo Monitor Externo (Tampa Fechada):** ativo por padrão nas Configurações. Detecta monitores externos conectados (HDMI, DisplayPort ou USB-C) via `QueryDisplayConfig` e, enquanto o notebook estiver na tomada, evita desligamento ou suspensão ociosa ao fechar a tampa, restaurando os valores originais ao desconectar o monitor ou entrar na bateria.
 6. **Elevação Imediata de Administrador (UAC) e Controle Completo Reversível:** qualquer ação protegida solicita o UAC na hora e executa automaticamente ao reabrir na mesma aba, pausando apenas os serviços residentes do MyASUS e preservando o touchpad (`AsusPTPService`).
-8. **Overlay de Métricas 2.0 (OSD) Sem Injeção, Personalizável e Arrastável:** calcula FPS, frametime e `1% Low` via ETW nativo (`Microsoft-Windows-DxgKrnl`) em 5 modos (`Leve`, `Padrão`, `Expandido`, **Completo** com tudo do PC e **Personalizado** com caixas de seleção individuais), leitura real de clock de boost, `iGPU/GPU`, `VRAM`, `RAM`, `SSD`, `Rede`, `Bateria` e botão **Destravar para arrastar** (além de `Ctrl+Shift+Alt + Mouse`).
-9. **Verificador Oficial de BIOS e Drivers ASUS:** consulta diretamente os servidores oficiais da ASUS para o modelo do notebook, compara com os drivers locais via `cfgmgr32.dll` (ignorando bloatware) e oferece download oficial em 1 clique.
-10. **Periféricos ASUS USB HID (Mouses, Teclados, Headsets & ROG OMNI):** comunicação USB HID direta com `VID 0x0B05` para ajustar bateria, DPI, polling rate, lift-off, iluminação Aura RGB, equalizador de 10 bandas, sidetone e ANC sem instalar Armoury Crate.
-11. **Otimização de Memória RAM ao Minimizar:** libera o working set do processo (`SetProcessWorkingSetSize`) ao ocultar para a bandeja do sistema.
+7. **Overlay de Métricas 2.0 (OSD) Sem Injeção, Personalizável e Arrastável:** calcula FPS, frametime e `1% Low` via ETW nativo (`Microsoft-Windows-DxgKrnl`) em 5 modos (`Leve`, `Padrão`, `Expandido`, **Completo** com tudo do PC e **Personalizado** com caixas de seleção individuais), leitura real de clock de boost, `iGPU/GPU`, `VRAM`, `RAM`, `SSD`, `Rede`, `Bateria` e botão **Destravar para arrastar** (além de `Ctrl+Shift+Alt + Mouse`).
+8. **Verificador Oficial de BIOS e Drivers ASUS:** consulta diretamente os servidores oficiais da ASUS para o modelo do notebook, compara com os drivers locais via `cfgmgr32.dll` (ignorando bloatware) e oferece download oficial em 1 clique.
+9. **Periféricos ASUS USB HID (Mouses, Teclados, Headsets & ROG OMNI):** comunicação USB HID direta com `VID 0x0B05` para ajustar bateria, DPI, polling rate, lift-off, iluminação Aura RGB, equalizador de 10 bandas, sidetone e ANC sem instalar Armoury Crate.
+10. **Otimização Severa de Memória RAM:** hibernação real da janela principal ao fechar para a bandeja (`~3,3 MB` privados ao iniciar minimizado e `~13 MB` após fechar a janela), remoção de consultas WMI contínuas por leitor binário Perflib/Registro, Overlay ETW e PDH sob demanda, `RenderMode.SoftwareOnly` e compactação de heap LOH com `EmptyWorkingSet`.
 
 ---
 
 ## Instalação (Recomendado)
 
 1. Acesse a página de [Releases](https://github.com/welderporto/VivoWave/releases).
-2. Baixe o instalador **[VivoWave-Setup-1.0.1.exe](https://github.com/welderporto/VivoWave/releases/download/v1.0.1/VivoWave-Setup-1.0.1.exe)**.
+2. Baixe o instalador **[VivoWave-Setup-1.1.0.exe](https://github.com/welderporto/VivoWave/releases/download/v1.1.0/VivoWave-Setup-1.1.0.exe)**.
 3. Execute o arquivo, confira o diagnóstico automático na lateral (modelo, driver `ATKACPI` e espaço livre), escolha a pasta se desejar, leia e aceite os **Termos de Uso e Política de Privacidade** e — em notebooks AMD Ryzen — responda sobre jogos com anti-cheat FACEIT para instalar o driver oficial assinado `PawnIO` (em processadores Intel, essa etapa é pulada automaticamente). O VivoWave também oferece desinstalação padrão em **Aplicativos Instalados** do Windows.
 
 ### PC recém-formatado (o que precisa instalar)
 
-- **Não precisa instalar `.NET 8.0`:** o instalador `VivoWave-Setup-1.0.1.exe` já traz o runtime `.NET 8`, o `PawnIO` e o módulo `RyzenSMU.bin` embutidos. Em um Windows 10 ou Windows 11 (64 bits) recém-formatado, basta baixar e instalar diretamente.
+- **Não precisa instalar `.NET 8.0`:** o instalador `VivoWave-Setup-1.1.0.exe` já traz o runtime `.NET 8`, o `PawnIO` e o módulo `RyzenSMU.bin` embutidos. Em um Windows 10 ou Windows 11 (64 bits) recém-formatado, basta baixar e instalar diretamente.
 - **Driver ASUS System Control Interface (`ATKACPI`):** único componente oficial da ASUS necessário para controlar ventoinha, limite de bateria em 80% e teclas `Fn`. Se você acabou de formatar o notebook e o Windows Update ainda não instalou esse driver, o próprio instalador do VivoWave detecta a ausência na tela inicial e mostra os links diretos para baixar no [Centro de Downloads da ASUS](https://www.asus.com/br/support/download-center/) ou pelo [MyASUS na Microsoft Store](https://www.microsoft.com/store/apps/9N7R5S6B0ZZH).
 
 ### Aviso do Windows Defender SmartScreen ("O Windows protegeu o computador")
@@ -117,7 +117,7 @@ Como o **VivoWave** é um projeto independente e gratuito de código aberto (sem
 
 Para prosseguir com a instalação:
 1. Na janela azul do Windows SmartScreen, clique em **Mais informações**.
-2. Verifique o nome do arquivo (`VivoWave-Setup-1.0.1.exe`) e clique em **Executar assim mesmo**.
+2. Verifique o nome do arquivo (`VivoWave-Setup-1.1.0.exe`) e clique em **Executar assim mesmo**.
 
 <table>
   <tr>
@@ -132,15 +132,15 @@ Para prosseguir com a instalação:
   </tr>
 </table>
 
-### Verificação de Segurança no VirusTotal (0 / 53 — v1.0.1)
+### Verificação de Segurança no VirusTotal (0 / 66 — v1.1.0)
 
-O instalador oficial da versão **1.0.1** (`VivoWave-Setup-1.0.1.exe`) foi analisado por **53 antivírus** no VirusTotal com **0 detecções**.
+O instalador oficial da versão **1.1.0** (`VivoWave-Setup-1.1.0.exe`) foi analisado por **66 antivírus** no VirusTotal com **0 detecções**.
 
-- **SHA-256 (v1.0.1):** `0ad986552db5bfc2df55936f2b8df86a11efbc259fbceec7c63a686cbc004de1`
-- **Relatório completo da v1.0.1:** [Abrir análise oficial no VirusTotal](https://www.virustotal.com/gui/file/0ad986552db5bfc2df55936f2b8df86a11efbc259fbceec7c63a686cbc004de1)
+- **SHA-256 (v1.1.0):** `5c6d1e2c6c871d2f12c846829fdcf0eec73d4a42dba79dcbe144d06c0e092e7b`
+- **Relatório completo da v1.1.0:** [Abrir análise oficial no VirusTotal](https://www.virustotal.com/gui/file/5c6d1e2c6c871d2f12c846829fdcf0eec73d4a42dba79dcbe144d06c0e092e7b)
 
 <p align="center">
-  <img src="docs/screenshots/virustotal-audit.png" alt="VirusTotal — 0 de 53 detecções para VivoWave-Setup-1.0.1.exe" width="820" />
+  <img src="docs/screenshots/virustotal-audit.png" alt="VirusTotal — 0 de 66 detecções para VivoWave-Setup-1.1.0.exe" width="820" />
 </p>
 
 ---
@@ -162,14 +162,19 @@ Na raiz do repositório, execute no PowerShell:
 ```powershell
 .\Build-Installer.ps1
 ```
-O script publica o aplicativo, empacota os arquivos e grava o instalador em `dist\installer\VivoWave-Setup-1.0.1.exe`. Utilize `-Verify` para validar automaticamente as telas e a integridade do pacote, e `-Dotnet` se o SDK estiver fora do `PATH`.
+O script publica o aplicativo, empacota os arquivos e grava o instalador em `dist\installer\VivoWave-Setup-1.1.0.exe`. Utilize `-Verify` para validar automaticamente as telas e a integridade do pacote, e `-Dotnet` se o SDK estiver fora do `PATH`.
 
-O código-fonte completo empacotado também está disponível na aba **Releases** no arquivo `VivoWave-1.0.1-source.zip`.
+O código-fonte completo empacotado também está disponível na aba **Releases** no arquivo `VivoWave-1.1.0-source.zip`.
 
 ---
 
 ## Lançamento Oficial
 
+- **1.1.0:** reformulação visual em 3 zonas, simplificação de interface e otimização severa de memória RAM.
+  - **Interface Fluent em 3 zonas:** novo menu lateral retrátil agrupado por categorias (sem o cartão redundante no canto superior esquerdo), barra superior com resumo vivo + troca rápida de tema Claro/Escuro e Painel ao Vivo retrátil à direita.
+  - **Controle Completo na tela Início & Estabilidade em Histórico:** card direto do Controle Completo movido para **Início** e Verificação de Estabilidade do Sistema movida da aba **Processador** para **Histórico**.
+  - **Aba 2º Plano redesenhada & limpeza geral:** cartões com ícone real do Windows, barra proporcional de RAM, chips removíveis de apps fixados e remoção completa da antiga IA local e de jargões técnicos da visão padrão.
+  - **Otimização severa de RAM (`~3,3 MB` na bandeja / `~13 MB` hibernado):** hibernação real da janela principal ao fechar para a bandeja, remoção do cache fixo das 12 abas, leitor térmico Perflib sem WMI contínuo, `CreateToolhelp32Snapshot`, Overlay ETW + query única `pdh.dll` sob demanda, `RenderMode.SoftwareOnly`, compactação LOH e `System.GC.ConserveMemory=9`.
 - **1.0.1:** correções pontuais.
   - Corrigida a janela vazia ao clicar em **Ativar Controle Completo** (e no aviso ao sair): os diálogos agora têm tamanho fixo e abrem centralizados na tela.
   - Proteção térmica de emergência e limites de temperatura da aba **Processador** ampliados de 88 °C para 95 °C (saída da proteção em 85 °C).
@@ -227,6 +232,7 @@ O desenvolvimento do VivoWave contou com estudo técnico e inspiração direta n
 
 - `1.0.0`: lançamento oficial inicial.
 - `1.0.1`: correções de diálogos, limites até 95 °C / 30 W / 32 W / 35 W / 60 °C com termo de responsabilidade e registro de dispositivo, e aviso de carga pausada.
+- `1.1.0`: layout Fluent em 3 zonas, Controle Completo na Início, Estabilidade no Histórico, 2º Plano redesenhado, remoção da IA local e otimização severa de memória RAM.
 - `1.1.0`, `1.2.0`, `1.3.0`, ...: novas funcionalidades, suporte expandido de hardware e melhorias maiores.
 - `1.0.1`, `1.0.2`, ...: correções pequenas e ajustes pontuais.
 

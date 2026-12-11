@@ -12,7 +12,9 @@
                        TextWrapping="Wrap"
                        FontSize="13" Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="0,0,0,14" />
 
-            <Border Background="{DynamicResource VivoInfoBgBrush}"
+            <Border x:Name="CoolingInfoBanner"
+                    Visibility="Collapsed"
+                    Background="{DynamicResource VivoInfoBgBrush}"
                     BorderBrush="{DynamicResource VivoInfoBorderBrush}"
                     BorderThickness="1" CornerRadius="10" Padding="14,11" Margin="0,0,0,12">
                 <Grid>
@@ -60,7 +62,7 @@
                         </DockPanel>
                         <TextBlock x:Name="TempBigText" Text="-- °C" FontSize="32" FontWeight="SemiBold"
                                    Foreground="{DynamicResource VivoPrimaryTextBrush}" />
-                        <TextBlock x:Name="TempSubHintText" Text="Leitura contínua em tempo real." FontSize="12"
+                        <TextBlock x:Name="TempSubHintText" Text="--" FontSize="12"
                                    Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
@@ -96,7 +98,8 @@
                     <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                         <TextBlock Text="Modo da Ventoinha" FontWeight="SemiBold" FontSize="14.5"
                                    Foreground="{DynamicResource VivoPrimaryTextBrush}" />
-                        <TextBlock Text="Requer Controle Completo ativado em Configurações para não ser revertido pelo MyASUS."
+                        <TextBlock x:Name="CoolingModeHintText"
+                                   Text="Alterna entre os 3 modos automáticos do notebook (Silencioso, Equilibrado e Desempenho)."
                                    TextWrapping="Wrap"
                                    FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="0,2,0,0" />
                     </StackPanel>
@@ -112,16 +115,32 @@
                 <StackPanel>
                     <TextBlock Text="Alertas de Segurança Térmica" FontSize="16" FontWeight="SemiBold"
                                Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,0,0,10" />
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                        <TextBlock Text="Limite do sensor interno (°C)" VerticalAlignment="Center" Margin="0,0,10,0" />
-                        <ui:TextBox x:Name="AlertTempBox" Width="80" Text="90" />
-                    </StackPanel>
-                    <CheckBox x:Name="AlertFanStallCheck" IsChecked="True" Margin="0,0,0,6" VerticalContentAlignment="Top">
-                        <TextBlock TextWrapping="Wrap" Text="Avisar se o sensor indicar 0 RPM a partir de 75 °C" />
-                    </CheckBox>
-                    <TextBlock x:Name="AlertConfirmationText" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,12"
-                               Foreground="{DynamicResource VivoSecondaryTextBrush}" />
-                    <ui:Button Content="Salvar alertas" Appearance="Primary" Click="SaveAlerts_Click" />
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Avisar se a temperatura atingir:" VerticalAlignment="Center" Margin="0,0,12,0" />
+                        <Slider x:Name="AlertTempSlider" Grid.Column="1" Minimum="75" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
+                                Value="90" Margin="0,0,12,0" VerticalAlignment="Center" ValueChanged="AlertTempSlider_ValueChanged" />
+                        <Border Grid.Column="2" Background="{DynamicResource VivoNavDockBrush}"
+                                BorderBrush="{DynamicResource VivoSurfaceBorderBrush}"
+                                BorderThickness="1" CornerRadius="6" Padding="10,4" VerticalAlignment="Center">
+                            <TextBlock x:Name="AlertTempValueLabel" Text="90 °C" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                        </Border>
+                    </Grid>
+                    <DockPanel Margin="0,0,0,8" LastChildFill="True">
+                        <ui:ToggleSwitch x:Name="AlertFanStallToggle" DockPanel.Dock="Right" IsChecked="True" VerticalAlignment="Center"
+                                         Click="SaveAlerts_Changed" />
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                            <TextBlock Text="Avisar se a ventoinha parar com temperatura alta (0 RPM acima de 75 °C)"
+                                       TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                            <TextBlock x:Name="AlertConfirmationText" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"
+                                       Foreground="{DynamicResource VivoSecondaryTextBrush}" />
+                        </StackPanel>
+                    </DockPanel>
                 </StackPanel>
             </Border>
 

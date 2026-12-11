@@ -2,136 +2,420 @@
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                 Title="VivoWave — Notebooks ASUS"
-                 Width="1220"
-                 Height="760"
+                 xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+                 xmlns:svc="clr-namespace:VivoWave.Services"
+                 Title="VivoWave 1.1.0 — Notebooks ASUS"
+                 Width="1280"
+                 Height="780"
                  MinWidth="960"
                  MinHeight="620"
                  WindowState="Maximized"
                  Foreground="{DynamicResource VivoPrimaryTextBrush}"
+                 Background="{DynamicResource VivoWindowBgBrush}"
                  WindowStartupLocation="CenterScreen"
-                 Icon="pack://application:,,,/Assets/vivowave.ico"
+                 Icon="{x:Static svc:AppAssets.WindowIcon32}"
                  ExtendsContentIntoTitleBar="True"
-                 WindowBackdropType="Mica">
+                 WindowBackdropType="None">
 
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Barra de título com ícone VivoWave -->
+        <!-- Barra de título Fluent com atalhos rápidos no canto direito -->
         <ui:TitleBar x:Name="RootTitleBar"
                      Grid.Row="0"
-                     Title="VivoWave — Notebooks ASUS">
+                     Title="VivoWave 1.1.0 — Notebooks ASUS">
             <ui:TitleBar.Icon>
-                <ui:ImageIcon Source="pack://application:,,,/Assets/vivowave.png" Width="20" Height="20" />
+                <ui:ImageIcon Source="{x:Static svc:AppAssets.WindowIcon32}" Width="20" Height="20" />
             </ui:TitleBar.Icon>
+            <ui:TitleBar.Header>
+                <StackPanel Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Margin="0,0,10,0"
+                            shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <!-- Resumo vivo (sempre visível mesmo com o painel direito recolhido) -->
+                    <Button x:Name="TitleTelemetryBtn"
+                            Style="{StaticResource VivoTitleBarActionBtn}"
+                            Margin="0,0,6,0"
+                            ToolTip="Clique para abrir ou fechar o Painel ao Vivo"
+                            Click="ToggleRightRail_Click">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse x:Name="TitleTelDot" Width="7" Height="7" Fill="#38BDF8" Margin="0,0,7,0" VerticalAlignment="Center" />
+                            <TextBlock x:Name="TitleTelemetryText" Text="-- °C • -- RPM • --%" FontSize="11.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource VivoPrimaryTextBrush}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Troca rápida de tema (Claro / Escuro) -->
+                    <Button x:Name="TitleThemeBtn"
+                            Style="{StaticResource VivoTitleBarActionBtn}"
+                            Margin="0,0,6,0"
+                            ToolTip="Alternar entre Modo Escuro e Modo Claro"
+                            Click="QuickThemeToggle_Click">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <ui:SymbolIcon x:Name="TitleThemeSunIcon" Symbol="WeatherSunny24" FontSize="13" Margin="0,0,5,0"
+                                           Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                            <Path x:Name="TitleThemeMoonIcon" Visibility="Collapsed" Width="12" Height="12" Margin="0,0,5,0"
+                                  Stretch="Uniform" VerticalAlignment="Center"
+                                  Fill="{DynamicResource VivoPrimaryTextBrush}"
+                                  Data="M 10.5,8.5 A 5.5,5.5 0 0 1 4.5,1.2 A 5.8,5.8 0 1 0 11.8,9.8 A 5.5,5.5 0 0 1 10.5,8.5 Z" />
+                            <TextBlock x:Name="TitleThemeLabel" Text="Claro" FontSize="11.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource VivoPrimaryTextBrush}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <!-- Abrir/Fechar Painel ao Vivo na direita -->
+                    <Button x:Name="TitleRightRailBtn"
+                            Style="{StaticResource VivoTitleBarActionBtn}"
+                            ToolTip="Mostrar ou ocultar o painel ao vivo à direita"
+                            Click="ToggleRightRail_Click">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Width="13" Height="12" Margin="0,0,6,0" Stretch="Uniform" VerticalAlignment="Center"
+                                  Stroke="{DynamicResource VivoPrimaryTextBrush}" StrokeThickness="1.4"
+                                  Data="M 1,1 L 13,1 L 13,11 L 1,11 Z M 9,1 L 9,11" />
+                            <TextBlock x:Name="TitleRightRailLabel" Text="Painel ao vivo" FontSize="11.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource VivoPrimaryTextBrush}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </ui:TitleBar.Header>
         </ui:TitleBar>
 
-        <!-- Barra de navegação superior centralizada -->
-        <Border Grid.Row="1"
-                HorizontalAlignment="Center"
-                Background="{DynamicResource VivoNavDockBrush}"
-                BorderBrush="{DynamicResource VivoSurfaceBorderBrush}"
-                BorderThickness="1"
-                CornerRadius="12"
-                Padding="6,4"
-                Margin="16,4,16,10">
-            <WrapPanel x:Name="TopNavPanel" HorizontalAlignment="Center">
-                <Button x:Name="NavBtnHome" Style="{StaticResource VivoTopNavButton}" Tag="Home" Click="NavButton_Click">
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="Home24" FontSize="14" Margin="0,0,4,0" />
-                        <TextBlock Text="Início" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-                <Button x:Name="NavBtnPerformance" Style="{StaticResource VivoTopNavButton}" Tag="Performance" Click="NavButton_Click">
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="Gauge24" FontSize="14" Margin="0,0,4,0" />
-                        <TextBlock Text="Desempenho" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-                <Button x:Name="NavBtnApuTuning" Style="{StaticResource VivoTopNavButton}" Tag="ApuTuning" Click="NavButton_Click">
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="Flash24" FontSize="14" Margin="0,0,4,0" />
-                        <TextBlock Text="Processador" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-                <Button x:Name="NavBtnCooling" Style="{StaticResource VivoTopNavButton}" Tag="Cooling" Click="NavButton_Click">
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="Temperature24" FontSize="14" Margin="0,0,4,0" />
-                        <TextBlock Text="Ventoinha" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-                <Button x:Name="NavBtnBattery" Style="{StaticResource VivoTopNavButton}" Tag="Battery" Click="NavButton_Click">
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="BatteryCharge24" FontSize="14" Margin="0,0,4,0" />
-                        <TextBlock Text="Bateria" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-                <Button x:Name="NavBtnGames" Style="{StaticResource VivoTopNavButton}" Tag="Games" Click="NavButton_Click">
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="Games24" FontSize="14" Margin="0,0,4,0" />
-                        <TextBlock Text="Jogos" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-                <Button x:Name="NavBtnHistory" Style="{StaticResource VivoTopNavButton}" Tag="History" Click="NavButton_Click">
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="DataLine24" FontSize="14" Margin="0,0,4,0" />
-                        <TextBlock Text="Histórico" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-                <Button x:Name="NavBtnDisplayInput" Style="{StaticResource VivoTopNavButton}" Tag="DisplayInput" Click="NavButton_Click">
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="Desktop24" FontSize="14" Margin="0,0,4,0" />
-                        <TextBlock Text="Tela &amp; Teclas" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-                <Button x:Name="NavBtnPeripherals" Style="{StaticResource VivoTopNavButton}" Tag="Peripherals" Click="NavButton_Click">
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="Keyboard24" FontSize="14" Margin="0,0,4,0" />
-                        <TextBlock Text="Periféricos" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-                <Button x:Name="NavBtnProcesses" Style="{StaticResource VivoTopNavButton}" Tag="Processes" Click="NavButton_Click">
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="TaskListSquareLtr24" FontSize="14" Margin="0,0,4,0" />
-                        <TextBlock Text="2º Plano" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-                <Button x:Name="NavBtnUpdates" Style="{StaticResource VivoTopNavButton}" Tag="Updates" Click="NavButton_Click">
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="14" Margin="0,0,4,0" />
-                        <TextBlock Text="Atualizações" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-                <Button x:Name="NavBtnSystem" Style="{StaticResource VivoTopNavButton}" Tag="System" Click="NavButton_Click">
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="Settings24" FontSize="14" Margin="0,0,4,0" />
-                        <TextBlock Text="Configurações" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-            </WrapPanel>
-        </Border>
+        <!-- Área Principal 3 Zonas: Sidebar Esquerda | Conteúdo Central | Painel ao Vivo Direito -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
 
-        <!-- Conteúdo centralizado -->
-        <Grid Grid.Row="2" Margin="24,2,24,10" ClipToBounds="True">
-            <Image x:Name="OutgoingPage" MaxWidth="1160" Stretch="Fill" IsHitTestVisible="False" Visibility="Collapsed">
-                <Image.RenderTransform>
-                    <TranslateTransform x:Name="OutgoingSlide" />
-                </Image.RenderTransform>
-            </Image>
-            <Frame x:Name="PageHostFrame"
-                   NavigationUIVisibility="Hidden"
-                   JournalOwnership="OwnsJournal"
-                   MaxWidth="1160"
-                   HorizontalAlignment="Stretch"
-                   Navigated="PageHostFrame_Navigated">
-                <Frame.RenderTransform>
-                    <TranslateTransform x:Name="PageSlideTransform" />
-                </Frame.RenderTransform>
-            </Frame>
+            <!-- COLUNA ESQUERDA: Menu Categorizado Retrátil -->
+            <Border x:Name="LeftSidebarBorder"
+                    Grid.Column="0"
+                    Width="208"
+                    Background="{DynamicResource VivoSidebarBrush}"
+                    BorderBrush="{DynamicResource VivoSurfaceBorderBrush}"
+                    BorderThickness="0,0,1,0"
+                    Padding="10,12,10,12">
+                <DockPanel LastChildFill="True">
+                    <!-- Cabeçalho minimalista da Sidebar (apenas botão de recolher) -->
+                    <DockPanel DockPanel.Dock="Top" Margin="4,0,2,8" LastChildFill="True">
+                        <Button x:Name="SidebarCollapseBtn"
+                                DockPanel.Dock="Right"
+                                Style="{StaticResource VivoTitleBarActionBtn}"
+                                Width="30" Height="28" Padding="0"
+                                BorderThickness="0" Background="Transparent"
+                                ToolTip="Recolher ou expandir menu lateral"
+                                Click="ToggleSidebar_Click">
+                            <Path Width="14" Height="11" Stretch="Uniform"
+                                  Stroke="{DynamicResource VivoSecondaryTextBrush}" StrokeThickness="1.7"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  Data="M 1,1 L 14,1 M 1,5.5 L 14,5.5 M 1,10 L 14,10" />
+                        </Button>
+                        <TextBlock x:Name="SidebarMenuTitle"
+                                   Text="MENU"
+                                   Style="{StaticResource VivoSectionLabel}"
+                                   Margin="6,0,0,0"
+                                   VerticalAlignment="Center" />
+                    </DockPanel>
+
+                    <!-- Rodapé fixo: Atualizações e Configurações -->
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <Border Height="1" Background="{DynamicResource VivoSurfaceBorderBrush}" Margin="4,8,4,8" />
+
+                        <Button x:Name="NavBtnUpdates" Style="{StaticResource VivoSideNavButton}" Tag="Updates" ToolTip="Atualizações" Click="NavButton_Click">
+                            <DockPanel LastChildFill="True">
+                                <Ellipse x:Name="UpdatesBadgeDot" DockPanel.Dock="Right" Width="7" Height="7" Fill="#38BDF8"
+                                         Visibility="Collapsed" VerticalAlignment="Center" Margin="6,0,2,0" />
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="16" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Atualizações" Tag="NavLabel" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </DockPanel>
+                        </Button>
+
+                        <Button x:Name="NavBtnSystem" Style="{StaticResource VivoSideNavButton}" Tag="System" ToolTip="Configurações" Click="NavButton_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Settings24" FontSize="16" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                <TextBlock Text="Configurações" Tag="NavLabel" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <!-- Lista Principal de Categorias e Páginas -->
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="SideNavScrollPanel" Margin="0,0,2,0">
+                            <TextBlock x:Name="CatGeneralLabel" Text="GERAL" Style="{StaticResource VivoSectionLabel}" Margin="10,4,8,4" />
+
+                            <Button x:Name="NavBtnHome" Style="{StaticResource VivoSideNavButton}" Tag="Home" ToolTip="Início" Click="NavButton_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Home24" FontSize="16" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Início" Tag="NavLabel" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button x:Name="NavBtnHistory" Style="{StaticResource VivoSideNavButton}" Tag="History" ToolTip="Histórico" Click="NavButton_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="DataLine24" FontSize="16" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Histórico" Tag="NavLabel" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <TextBlock x:Name="CatHardwareLabel" Text="HARDWARE" Style="{StaticResource VivoSectionLabel}" />
+
+                            <Button x:Name="NavBtnPerformance" Style="{StaticResource VivoSideNavButton}" Tag="Performance" ToolTip="Desempenho" Click="NavButton_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Gauge24" FontSize="16" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Desempenho" Tag="NavLabel" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button x:Name="NavBtnApuTuning" Style="{StaticResource VivoSideNavButton}" Tag="ApuTuning" ToolTip="Processador" Click="NavButton_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Flash24" FontSize="16" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Processador" Tag="NavLabel" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button x:Name="NavBtnCooling" Style="{StaticResource VivoSideNavButton}" Tag="Cooling" ToolTip="Ventoinha" Click="NavButton_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Temperature24" FontSize="16" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Ventoinha" Tag="NavLabel" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button x:Name="NavBtnBattery" Style="{StaticResource VivoSideNavButton}" Tag="Battery" ToolTip="Bateria" Click="NavButton_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="BatteryCharge24" FontSize="16" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Bateria" Tag="NavLabel" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <TextBlock x:Name="CatExperienceLabel" Text="EXPERIÊNCIA" Style="{StaticResource VivoSectionLabel}" />
+
+                            <Button x:Name="NavBtnGames" Style="{StaticResource VivoSideNavButton}" Tag="Games" ToolTip="Jogos" Click="NavButton_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Games24" FontSize="16" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Jogos" Tag="NavLabel" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button x:Name="NavBtnDisplayInput" Style="{StaticResource VivoSideNavButton}" Tag="DisplayInput" ToolTip="Tela &amp; Teclas" Click="NavButton_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Desktop24" FontSize="16" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Tela &amp; Teclas" Tag="NavLabel" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button x:Name="NavBtnPeripherals" Style="{StaticResource VivoSideNavButton}" Tag="Peripherals" ToolTip="Periféricos" Click="NavButton_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Keyboard24" FontSize="16" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="Periféricos" Tag="NavLabel" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button x:Name="NavBtnProcesses" Style="{StaticResource VivoSideNavButton}" Tag="Processes" ToolTip="2º Plano" Click="NavButton_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="TaskListSquareLtr24" FontSize="16" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="2º Plano" Tag="NavLabel" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <!-- COLUNA CENTRAL: Páginas com transição vertical suave -->
+            <Grid Grid.Column="1" Margin="18,12,18,10" ClipToBounds="True">
+                <Image x:Name="OutgoingPage" MaxWidth="1040" Stretch="Fill" IsHitTestVisible="False" Visibility="Collapsed">
+                    <Image.RenderTransform>
+                        <TranslateTransform x:Name="OutgoingSlide" />
+                    </Image.RenderTransform>
+                </Image>
+                <Frame x:Name="PageHostFrame"
+                       NavigationUIVisibility="Hidden"
+                       JournalOwnership="OwnsJournal"
+                       MaxWidth="1040"
+                       HorizontalAlignment="Stretch"
+                       Navigated="PageHostFrame_Navigated">
+                    <Frame.RenderTransform>
+                        <TranslateTransform x:Name="PageSlideTransform" />
+                    </Frame.RenderTransform>
+                </Frame>
+            </Grid>
+
+            <!-- COLUNA DIREITA: Painel ao Vivo Retrátil + Atalhos 1-Clique -->
+            <Border x:Name="RightLiveRail"
+                    Grid.Column="2"
+                    Width="254"
+                    Visibility="Collapsed"
+                    Background="{DynamicResource VivoRightRailBrush}"
+                    BorderBrush="{DynamicResource VivoSurfaceBorderBrush}"
+                    BorderThickness="1,0,0,0"
+                    Padding="14,12,14,12">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <!-- Cabeçalho do Painel Direito -->
+                        <DockPanel Margin="0,0,0,10" LastChildFill="True">
+                            <Button DockPanel.Dock="Right"
+                                    Style="{StaticResource VivoTitleBarActionBtn}"
+                                    Width="26" Height="26" Padding="0"
+                                    BorderThickness="0" Background="Transparent"
+                                    ToolTip="Ocultar Painel ao Vivo"
+                                    Click="CloseRightRail_Click">
+                                <Path Width="10" Height="10" Stretch="Uniform"
+                                      Stroke="{DynamicResource VivoSecondaryTextBrush}" StrokeThickness="1.7"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Data="M 1,1 L 9,9 M 9,1 L 1,9" />
+                            </Button>
+                            <StackPanel>
+                                <TextBlock Text="Painel ao Vivo" FontSize="15" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                    <Ellipse x:Name="RailPowerDot" Width="7" Height="7" Fill="#4ADE80" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="RailPowerText" Text="Na tomada" FontSize="11.5"
+                                               Foreground="{DynamicResource VivoSecondaryTextBrush}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </DockPanel>
+
+                        <!-- Badges de Estado -->
+                        <WrapPanel Margin="0,0,0,10">
+                            <Border x:Name="RailControlBadge"
+                                    Background="{DynamicResource VivoInfoBgBrush}"
+                                    BorderBrush="{DynamicResource VivoInfoBorderBrush}"
+                                    BorderThickness="1" CornerRadius="12" Padding="9,4" Margin="0,0,6,6"
+                                    Cursor="Hand" MouseLeftButtonUp="RailControlBadge_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse x:Name="RailControlDot" Width="7" Height="7" Fill="#38BDF8" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="RailControlText" Text="Modo Seguro" FontSize="11.5" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border x:Name="RailGameBadge"
+                                    Visibility="Collapsed"
+                                    Background="{DynamicResource VivoSuccessBgBrush}"
+                                    BorderBrush="{DynamicResource VivoSuccessBorderBrush}"
+                                    BorderThickness="1" CornerRadius="12" Padding="9,4" Margin="0,0,6,6">
+                                <TextBlock x:Name="RailGameText" Text="Jogo ativo" FontSize="11.5" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                            </Border>
+
+                            <Border x:Name="RailMonitorBadge"
+                                    Visibility="Collapsed"
+                                    Background="{DynamicResource VivoInfoBgBrush}"
+                                    BorderBrush="{DynamicResource VivoInfoBorderBrush}"
+                                    BorderThickness="1" CornerRadius="12" Padding="9,4" Margin="0,0,0,6">
+                                <TextBlock Text="Monitor Externo" FontSize="11.5" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                            </Border>
+                        </WrapPanel>
+
+                        <!-- Telemetria em Tempo Real 2x2 -->
+                        <TextBlock Text="TELEMETRIA ATUAL" Style="{StaticResource VivoSectionLabel}" Margin="2,2,0,6" />
+                        <UniformGrid Columns="2" Margin="0,0,0,12">
+                            <Border Style="{StaticResource VivoCardBorder}" Padding="10" Margin="0,0,4,4">
+                                <StackPanel>
+                                    <TextBlock Text="Temperatura" FontSize="11" Foreground="{DynamicResource VivoSecondaryTextBrush}" />
+                                    <TextBlock x:Name="RailTempText" Text="-- °C" FontSize="17" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,2,0,4" />
+                                    <ProgressBar x:Name="RailTempBar" Minimum="25" Maximum="95" Value="45" Height="4" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource VivoCardBorder}" Padding="10" Margin="4,0,0,4">
+                                <StackPanel>
+                                    <TextBlock Text="Ventoinha" FontSize="11" Foreground="{DynamicResource VivoSecondaryTextBrush}" />
+                                    <TextBlock x:Name="RailFanText" Text="-- RPM" FontSize="16" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,2,0,2" />
+                                    <TextBlock x:Name="RailFanModeSubText" Text="--" FontSize="11"
+                                               Foreground="{DynamicResource VivoSecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource VivoCardBorder}" Padding="10" Margin="0,4,4,0">
+                                <StackPanel>
+                                    <TextBlock Text="Processador" FontSize="11" Foreground="{DynamicResource VivoSecondaryTextBrush}" />
+                                    <TextBlock x:Name="RailCpuText" Text="--%" FontSize="17" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,2,0,2" />
+                                    <TextBlock x:Name="RailCpuFreqText" Text="-- MHz" FontSize="11"
+                                               Foreground="{DynamicResource VivoSecondaryTextBrush}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource VivoCardBorder}" Padding="10" Margin="4,4,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="Bateria" FontSize="11" Foreground="{DynamicResource VivoSecondaryTextBrush}" />
+                                    <TextBlock x:Name="RailBatText" Text="--%" FontSize="17" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,2,0,2" />
+                                    <TextBlock x:Name="RailBatRateText" Text="--" FontSize="11"
+                                               Foreground="{DynamicResource VivoSecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <!-- Troca Rápida da Ventoinha -->
+                        <TextBlock Text="VENTOINHA EM 1 CLIQUE" Style="{StaticResource VivoSectionLabel}" Margin="2,2,0,6" />
+                        <Border Style="{StaticResource VivoCardBorder}" Padding="10" Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="4" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="4" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ui:Button x:Name="RailFanWhisperBtn" Grid.Column="0" Content="Silenc." FontSize="11.5" Padding="4,6"
+                                           HorizontalAlignment="Stretch" ToolTip="Modo Silencioso" Click="RailFanWhisper_Click" />
+                                <ui:Button x:Name="RailFanStdBtn" Grid.Column="2" Content="Equil." FontSize="11.5" Padding="4,6"
+                                           HorizontalAlignment="Stretch" ToolTip="Modo Equilibrado" Click="RailFanStd_Click" />
+                                <ui:Button x:Name="RailFanPerfBtn" Grid.Column="4" Content="Desemp." FontSize="11.5" Padding="4,6"
+                                           HorizontalAlignment="Stretch" ToolTip="Modo Desempenho" Click="RailFanPerf_Click" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Atalhos Instantâneos -->
+                        <TextBlock Text="ATALHOS RÁPIDOS" Style="{StaticResource VivoSectionLabel}" Margin="2,2,0,6" />
+                        <Border Style="{StaticResource VivoCardBorder}" Padding="10" Margin="0,0,0,8">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,8" LastChildFill="True">
+                                    <ui:Button x:Name="RailPresentationBtn" DockPanel.Dock="Right" Content="Ativar" FontSize="11.5" Padding="10,4"
+                                               Click="RailPresentation_Click" />
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+                                        <TextBlock Text="Apresentação" FontSize="12.5" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                                        <TextBlock x:Name="RailPresentationSubText" Text="Desativado" FontSize="11"
+                                                   Foreground="{DynamicResource VivoSecondaryTextBrush}" />
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <Border Height="1" Background="{DynamicResource VivoSurfaceBorderBrush}" Margin="0,0,0,8" />
+
+                                <DockPanel LastChildFill="True">
+                                    <ui:Button x:Name="RailOverlayBtn" DockPanel.Dock="Right" Content="Ativar" FontSize="11.5" Padding="10,4"
+                                               Click="RailOverlay_Click" />
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,8,0">
+                                        <TextBlock Text="Overlay (OSD)" FontSize="12.5" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                                        <TextBlock x:Name="RailOverlaySubText" Text="Desligado" FontSize="11"
+                                                   Foreground="{DynamicResource VivoSecondaryTextBrush}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock x:Name="RailStatusText"
+                                   FontSize="11.5"
+                                   Foreground="{DynamicResource VivoSecondaryTextBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="2,2,2,0" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
         </Grid>
     </Grid>
 </ui:FluentWindow>

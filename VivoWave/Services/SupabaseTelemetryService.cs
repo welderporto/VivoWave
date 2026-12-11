@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
+using VivoWave.Models;
 
 namespace VivoWave.Services;
 
@@ -22,7 +23,7 @@ public sealed class SupabaseTelemetryService : IDisposable
 
     private readonly ConfigService _config;
     private readonly SystemHardwareInfo _hardware;
-    private readonly HttpClient _http;
+    private readonly Lazy<HttpClient> _http;
     private readonly object _dedupeLock = new();
     private readonly Dictionary<string, DateTime> _recentErrors = new(StringComparer.Ordinal);
     private int _sessionErrorCount;
@@ -31,9 +32,13 @@ public sealed class SupabaseTelemetryService : IDisposable
     {
         _config = config;
         _hardware = hardware;
-        _http = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
-        _http.DefaultRequestHeaders.Add("apikey", PublishableKey);
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd($"VivoWave/{UpdateCheckService.GetCurrentVersion()}");
+        _http = new Lazy<HttpClient>(() =>
+        {
+            var client = SharedHttp.CreateClient(TimeSpan.FromSeconds(8));
+            client.DefaultRequestHeaders.Add("apikey", PublishableKey);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd($"VivoWave/{UpdateCheckService.GetCurrentVersion()}");
+            return client;
+        });
     }
 
     public bool HasAcceptedCurrentTerms =>
@@ -273,7 +278,7 @@ public sealed class SupabaseTelemetryService : IDisposable
         req.Headers.Add("Prefer", "return=minimal");
         req.Content = new StringContent(json, Encoding.UTF8, "application/json");
 
-        using var resp = await _http.SendAsync(req, ct).ConfigureAwait(false);
+        using var resp = await _http.Value.SendAsync(req, ct).ConfigureAwait(false);
         return resp.IsSuccessStatusCode;
     }
 
@@ -284,5 +289,9 @@ public sealed class SupabaseTelemetryService : IDisposable
         return trimmed.Length <= maxLen ? trimmed : trimmed[..maxLen];
     }
 
-    public void Dispose() => _http.Dispose();
+    public void Dispose()
+    {
+        if (_http.IsValueCreated)
+            _http.Value.Dispose();
+    }
 }

@@ -36,7 +36,7 @@
                         <TextBlock x:Name="TempChartLabel" Text="Temperatura (°C)" FontWeight="SemiBold"
                                    Foreground="{DynamicResource VivoPrimaryTextBrush}" />
                     </StackPanel>
-                    <Grid Height="90">
+                    <Grid Height="76">
                         <Canvas x:Name="TempCanvas" ClipToBounds="True" />
                         <TextBlock x:Name="TempEmptyHint" Text="Coletando amostras..."
                                    Foreground="{DynamicResource VivoSecondaryTextBrush}"
@@ -52,7 +52,7 @@
                         <TextBlock x:Name="RpmChartLabel" Text="Ventoinha (RPM)" FontWeight="SemiBold"
                                    Foreground="{DynamicResource VivoPrimaryTextBrush}" />
                     </StackPanel>
-                    <Grid Height="90">
+                    <Grid Height="76">
                         <Canvas x:Name="RpmCanvas" ClipToBounds="True" />
                         <TextBlock x:Name="RpmEmptyHint" Text="Coletando amostras..."
                                    Foreground="{DynamicResource VivoSecondaryTextBrush}"
@@ -63,12 +63,12 @@
 
             <Border Style="{StaticResource VivoCardBorder}" Padding="14" Margin="0,0,0,14">
                 <StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                         <Ellipse Width="9" Height="9" Fill="#4ADE80" Margin="0,0,7,0" VerticalAlignment="Center" />
                         <TextBlock x:Name="BatChartLabel" Text="Consumo da Bateria (W)" FontWeight="SemiBold"
                                    Foreground="{DynamicResource VivoPrimaryTextBrush}" />
                     </StackPanel>
-                    <Grid Height="90">
+                    <Grid x:Name="BatCanvasGrid" Height="76" Margin="0,2,0,0">
                         <Canvas x:Name="BatCanvas" ClipToBounds="True" />
                         <TextBlock x:Name="BatEmptyHint" Text="Coletando amostras..."
                                    Foreground="{DynamicResource VivoSecondaryTextBrush}"
@@ -84,19 +84,66 @@
                            TextWrapping="Wrap"
                            Foreground="{DynamicResource VivoSecondaryTextBrush}" />
             </Border>
-            <ListView x:Name="AlertsList" MinHeight="80" MaxHeight="240" Visibility="Collapsed">
-                <ListView.ItemTemplate>
+            <ItemsControl x:Name="AlertsList" Visibility="Collapsed">
+                <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <StackPanel Margin="2">
-                            <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource VivoPrimaryTextBrush}">
-                                <Run Text="[" /><Run Text="{Binding Timestamp, StringFormat=HH:mm:ss}" /><Run Text="] " />
-                                <Run Text="{Binding Title}" />
-                            </TextBlock>
-                            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="{DynamicResource VivoSecondaryTextBrush}" />
-                        </StackPanel>
+                        <Border Style="{StaticResource VivoCardBorder}" Padding="12,10" Margin="0,0,0,7">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Background="{DynamicResource VivoWarnBgBrush}" CornerRadius="8" Width="32" Height="32" Margin="0,0,12,0" VerticalAlignment="Top">
+                                    <ui:SymbolIcon Symbol="Warning24" Foreground="#FBBF24" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource VivoPrimaryTextBrush}">
+                                        <Run Text="[" /><Run Text="{Binding Timestamp, StringFormat=HH:mm:ss}" /><Run Text="] " />
+                                        <Run Text="{Binding Title}" />
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="12"
+                                               Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
                     </DataTemplate>
-                </ListView.ItemTemplate>
-            </ListView>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Verificação de Estabilidade do Sistema (movida de Processador para Histórico) -->
+            <Border Style="{StaticResource VivoCardBorder}" Margin="0,12,0,0">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8" LastChildFill="True">
+                        <ui:Button DockPanel.Dock="Right" Content="Verificar últimos 3 dias" VerticalAlignment="Center"
+                                   Click="ScanInstability_Click" />
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <Border Background="#2622C55E" CornerRadius="8" Width="32" Height="32" Margin="0,0,10,0">
+                                <ui:SymbolIcon Symbol="ShieldCheckmark24" Foreground="#4ADE80" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="StabilityTitleText" Text="Verificação de Estabilidade do Sistema" FontSize="15.5" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                                <TextBlock x:Name="StabilitySubtitleText"
+                                           Text="Verifica se o Windows registrou travamentos de vídeo ou reinicializações inesperadas nos últimos 3 dias."
+                                           Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" FontSize="12" />
+                            </StackPanel>
+                        </StackPanel>
+                    </DockPanel>
+                    <TextBlock x:Name="InstabilitySummaryText" Foreground="{DynamicResource VivoSecondaryTextBrush}"
+                               TextWrapping="Wrap" Margin="0,2,0,6" />
+                    <ItemsControl x:Name="InstabilityEntriesList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{DynamicResource VivoNavDockBrush}"
+                                        BorderBrush="{DynamicResource VivoSurfaceBorderBrush}"
+                                        BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,0,4">
+                                    <TextBlock Text="{Binding}" Foreground="{DynamicResource VivoPrimaryTextBrush}" FontSize="12" TextWrapping="Wrap" />
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </Page>

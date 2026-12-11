@@ -90,6 +90,8 @@ public sealed class GameDiscoveryService
     [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out int lpdwProcessId);
 
+    private readonly char[] _procNameScratch = new char[520];
+
     public AutoDetectedGame? DetectRunningGameProcess(IEnumerable<string> runningProcessNames)
     {
         // 1. Catálogo de executáveis conhecidos (rápido e funciona mesmo com anti-cheat)
@@ -105,20 +107,17 @@ public sealed class GameDiscoveryService
         try
         {
             IntPtr hwnd = GetForegroundWindow();
-            if (hwnd == IntPtr.Zero) return null;
+            if (hwnd == IntPtr.Zero || !IsFullscreenOnMonitor(hwnd))
+                return null;
 
             _ = GetWindowThreadProcessId(hwnd, out int pid);
             if (pid <= 4) return null;
 
-            using var proc = Process.GetProcessById(pid);
-            string procName = proc.ProcessName;
-            if (NonGameForegroundExclusions.Contains(procName))
+            string? procName = NativeProcessHelper.GetProcessNameByPid(pid, _procNameScratch);
+            if (string.IsNullOrWhiteSpace(procName) || NonGameForegroundExclusions.Contains(procName))
                 return null;
 
-            if (!IsFullscreenOnMonitor(hwnd))
-                return null;
-
-            if (HasGraphicsApiModule(proc))
+            if (NativeProcessHelper.HasAnyModule(pid, GraphicsModules))
             {
                 return new AutoDetectedGame(procName, procName, "Tela Cheia 3D");
             }
@@ -145,20 +144,7 @@ public sealed class GameDiscoveryService
         return winW >= monW * 0.98 && winH >= monH * 0.98;
     }
 
-    private static bool HasGraphicsApiModule(Process proc)
-    {
-        try
-        {
-            foreach (ProcessModule m in proc.Modules)
-            {
-                string mod = m.ModuleName ?? string.Empty;
-                if (GraphicsModules.Any(g => string.Equals(g, mod, StringComparison.OrdinalIgnoreCase)))
-                    return true;
-            }
-        }
-        catch { }
-        return false;
-    }
+    public IReadOnlyList<DiscoveredGame>? LastScanResults { get; private set; }
 
     public List<DiscoveredGame> ScanInstalledGames()
     {
@@ -180,7 +166,9 @@ public sealed class GameDiscoveryService
         foreach (var g in ScanGogGames()) TryAdd(g);
         foreach (var g in ScanXboxGames()) TryAdd(g);
 
-        return results.OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        var sorted = results.OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        LastScanResults = sorted;
+        return sorted;
     }
 
     private static IEnumerable<DiscoveredGame> ScanSteamGames()

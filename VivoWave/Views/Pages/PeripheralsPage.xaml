@@ -12,7 +12,7 @@
                     <TextBlock x:Name="HeaderTitleText" Text="Periféricos ASUS &amp; Iluminação Aura" FontSize="24" FontWeight="SemiBold"
                                Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,0,0,4" />
                     <TextBlock x:Name="HeaderSubtitleText"
-                               Text="Controle direto via USB HID (sem Armoury Crate) para mouses, teclados, headsets ROG/TUF e iluminação Aura do notebook."
+                               Text="Configure mouses, teclados, headsets ASUS compatíveis e iluminação do notebook conectados via USB ou receptor sem fio."
                                FontSize="13" Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" />
                 </StackPanel>
             </DockPanel>
@@ -31,7 +31,7 @@
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <TextBlock x:Name="LaptopAuraTitleText" Text="Iluminação Aura RGB do Teclado" FontSize="16" FontWeight="SemiBold"
                                        Foreground="{DynamicResource VivoPrimaryTextBrush}" />
-                            <TextBlock x:Name="LaptopAuraHintText" Text="Ajuste o efeito e a cor RGB do teclado integrado via HID (0x5D)."
+                            <TextBlock x:Name="LaptopAuraHintText" Text="Ajuste o efeito e a cor RGB do teclado integrado."
                                        FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" />
                         </StackPanel>
                     </Grid>
@@ -79,7 +79,7 @@
             <!-- Estado Vazio (sem periférico USB conectado) -->
             <Border x:Name="EmptyPeripheralsCard" Style="{StaticResource VivoCardBorder}" Margin="0,0,0,12">
                 <StackPanel>
-                    <Grid Margin="0,0,0,10">
+                    <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
@@ -88,25 +88,23 @@
                             <ui:SymbolIcon Symbol="PlugConnected24" Foreground="#38BDF8" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <StackPanel Grid.Column="1">
-                            <TextBlock Text="Nenhum periférico USB ASUS conectado no momento" FontSize="16" FontWeight="SemiBold"
+                            <TextBlock Text="Nenhum periférico ASUS conectado no momento" FontSize="16" FontWeight="SemiBold"
                                        Foreground="{DynamicResource VivoPrimaryTextBrush}" />
-                            <TextBlock Text="Conecte um mouse, teclado ou headset ASUS ROG/TUF (ou o receptor ROG OMNI) via USB/dongle e o VivoWave reconhecerá automaticamente bateria, DPI, polling rate, equalizador, ANC e RGB sem precisar do Armoury Crate."
+                            <TextBlock Text="Conecte um mouse, teclado ou headset ASUS por cabo USB ou receptor sem fio e os controles de bateria, DPI, áudio e RGB aparecerão aqui automaticamente."
                                        FontSize="12.5" Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
                         </StackPanel>
                     </Grid>
 
-                    <Border Background="{DynamicResource VivoInfoBgBrush}" BorderBrush="{DynamicResource VivoInfoBorderBrush}"
-                            BorderThickness="1" CornerRadius="8" Padding="12,10">
+                    <ui:CardExpander Header="Ver modelos compatíveis" IsExpanded="False" Margin="0,4,0,0">
                         <StackPanel>
-                            <TextBlock Text="Famílias suportadas nativamente:" FontWeight="SemiBold" Margin="0,0,0,4" />
                             <TextBlock Text="• Mouses ROG / TUF (Harpe Ace, Gladius III, Keris, Chakram, Spatha X, Impact II/III, TUF M3/M4, ROG OMNI)"
                                        FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" />
                             <TextBlock Text="• Teclados ROG / TUF (Azoth, Strix Scope II, Falchion, Claymore II, Strix Flare II, receptor OMNI)"
-                                       FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
-                            <TextBlock Text="• Headsets ROG (Delta II, Delta S, Pelta, Fusion II, Cetra SpeedNova, Strix Go) com bateria, EQ 10 bandas, Sidetone e ANC"
-                                       FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                       FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            <TextBlock Text="• Headsets ROG (Delta II, Delta S, Pelta, Fusion II, Cetra SpeedNova, Strix Go) com bateria, equalizador, microfone e cancelamento de ruído"
+                                       FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" Margin="0,3,0,0" />
                         </StackPanel>
-                    </Border>
+                    </ui:CardExpander>
                 </StackPanel>
             </Border>
 

@@ -20,6 +20,7 @@ public sealed class GameWatcherService : IDisposable
     private bool _gameUsedAc;
     private bool _gameChangedOverlay;
     private readonly List<System.Action> _restoreProcessSettings = new();
+    private readonly HashSet<string> _runningNamesBuffer = new(StringComparer.OrdinalIgnoreCase);
 
     public event System.Action<GameProfileRule?>? ActiveGameChanged;
     public GameProfileRule? ActiveRule => _activeRule;
@@ -96,22 +97,16 @@ public sealed class GameWatcherService : IDisposable
             return;
         }
 
-        var runningNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var p in Process.GetProcesses())
-        {
-            try { runningNames.Add(p.ProcessName); }
-            catch { }
-            finally { p.Dispose(); }
-        }
+        NativeProcessHelper.FillRunningProcessNames(_runningNamesBuffer);
 
         // 1. Prioridade máxima: regras manuais configuradas pelo usuário
-        var matched = rules.FirstOrDefault(r => runningNames.Contains(EcoQoSService.NormalizeName(r.ProcessName)));
+        var matched = rules.FirstOrDefault(r => _runningNamesBuffer.Contains(EcoQoSService.NormalizeName(r.ProcessName)));
         bool isAuto = false;
 
         // 2. Identificador automático de jogos (catálogo ou janela 3D em tela cheia)
         if (matched is null && cfg.AutoDetectGamesEnabled)
         {
-            var autoGame = _discovery.DetectRunningGameProcess(runningNames);
+            var autoGame = _discovery.DetectRunningGameProcess(_runningNamesBuffer);
             if (autoGame is not null)
             {
                 if (IsActiveRuleAutoDetected

@@ -44,16 +44,40 @@ public sealed class MetricsOverlayService : IDisposable
     private EtwFpsMonitor? _fpsMonitor;
     private DispatcherTimer? _updateTimer;
     private DispatcherTimer? _dragKeyTimer;
+    private DispatcherTimer? _watchTimer;
     private int _tickCount;
+    private int _nonGameTicks;
     private int? _lastPid;
     private bool _lastFgDesktop;
+    private bool _lastFgHas3D;
+    private readonly char[] _procNameScratch = new char[520];
+    private readonly object _fpsLock = new();
+
+    private static readonly string[] OverlayGraphicsModules =
+    {
+        "d3d12.dll", "d3d11.dll", "d3d10.dll", "d3d9.dll", "dxgi.dll",
+        "vulkan-1.dll", "opengl32.dll", "UnityPlayer.dll"
+    };
 
     public bool IsEnabled => _config.Current.OverlayEnabled;
     public bool IsDragUnlocked { get; private set; }
+    public bool IsWindowVisible => _window is not null;
 
-    public string FpsBackendStatus => _fpsMonitor?.IsAvailable == true
-        ? "Medição de FPS ETW DxgKrnl ativa"
-        : (_fpsMonitor?.StatusReason ?? "Disponível como Administrador");
+    public string FpsBackendStatus
+    {
+        get
+        {
+            if (_fpsMonitor?.IsAvailable == true)
+                return "Medição de FPS ETW DxgKrnl ativa";
+            if (!string.IsNullOrWhiteSpace(_fpsMonitor?.StatusReason))
+                return _fpsMonitor!.StatusReason;
+            if (!AsusServicesManager.IsAdministrator())
+                return "Disponível como Administrador";
+            return _config.Current.OverlayEnabled && _config.Current.OverlayGameOnly
+                ? "Em espera para economizar memória (ETW sob demanda em jogos)"
+                : "Pronto (ETW sob demanda)";
+        }
+    }
 
     public event Action<bool>? OverlayStateChanged;
     public event Action<string>? OverlayModeChanged;
@@ -88,8 +112,7 @@ public sealed class MetricsOverlayService : IDisposable
             if (_hotkeyWindow is null)
                 _hotkeyWindow = new HotkeyWindow(ToggleOverlay);
 
-            if (_config.Current.OverlayEnabled)
-                ShowOverlayInternal();
+            ApplyOverlayLifecycle();
         });
     }
 
@@ -102,17 +125,81 @@ public sealed class MetricsOverlayService : IDisposable
             DragUnlockedChanged?.Invoke(false);
         }
 
-        RunOnUiThread(() =>
-        {
-            if (enabled)
-                ShowOverlayInternal();
-            else
-                HideOverlayInternal();
-        });
+        RunOnUiThread(ApplyOverlayLifecycle);
         OverlayStateChanged?.Invoke(enabled);
         return (true, enabled
             ? "Overlay de Métricas ativado (use Ctrl+Shift+Alt+O para ligar/desligar nos jogos)."
             : "Overlay de Métricas desativado.");
+    }
+
+    public void RefreshLifecycle() => RunOnUiThread(ApplyOverlayLifecycle);
+
+    private void ApplyOverlayLifecycle()
+    {
+        if (!_config.Current.OverlayEnabled)
+        {
+            HideOverlayInternal(keepStandbyWatch: false);
+            return;
+        }
+
+        if (!_config.Current.OverlayGameOnly || IsDragUnlocked)
+        {
+            _watchTimer?.Stop();
+            ShowOverlayInternal();
+            return;
+        }
+
+        if (_window is not null)
+        {
+            RefreshOnce();
+            return;
+        }
+
+        StartStandbyWatch();
+    }
+
+    private void StartStandbyWatch()
+    {
+        if (_watchTimer is null)
+        {
+            _watchTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1500) };
+            _watchTimer.Tick += (_, _) => EvaluateStandbyWatch();
+        }
+        _watchTimer.Start();
+        EvaluateStandbyWatch();
+    }
+
+    private void EvaluateStandbyWatch()
+    {
+        var cfg = _config.Current;
+        if (!cfg.OverlayEnabled)
+        {
+            _watchTimer?.Stop();
+            return;
+        }
+
+        if (!cfg.OverlayGameOnly || IsDragUnlocked || _gameWatcher.ActiveRule is not null)
+        {
+            _watchTimer?.Stop();
+            _nonGameTicks = 0;
+            ShowOverlayInternal();
+            return;
+        }
+
+        int fgPid = EtwFpsMonitor.GetForegroundPid();
+        if (fgPid != _lastPid)
+        {
+            _lastPid = fgPid;
+            _lastFgDesktop = IsDesktopAppPid(fgPid);
+            _lastFgHas3D = !_lastFgDesktop && NativeProcessHelper.HasAnyModule(fgPid, OverlayGraphicsModules);
+        }
+
+        if (!_lastFgDesktop && _lastFgHas3D)
+        {
+            _watchTimer?.Stop();
+            _nonGameTicks = 0;
+            ShowOverlayInternal();
+        }
     }
 
     public void ToggleOverlay() => SetEnabled(!IsEnabled);
@@ -233,10 +320,16 @@ public sealed class MetricsOverlayService : IDisposable
 
     private void ShowOverlayInternal()
     {
-        if (_fpsMonitor is null)
+        _watchTimer?.Stop();
+        _nonGameTicks = 0;
+
+        lock (_fpsLock)
         {
-            _fpsMonitor = new EtwFpsMonitor();
-            _fpsMonitor.TryStart();
+            if (_fpsMonitor is null)
+            {
+                _fpsMonitor = new EtwFpsMonitor();
+                _fpsMonitor.TryStart();
+            }
         }
 
         if (_window is null)
@@ -279,17 +372,36 @@ public sealed class MetricsOverlayService : IDisposable
         _dragKeyTimer.Start();
     }
 
-    private void HideOverlayInternal()
+    private void HideOverlayInternal() => HideOverlayInternal(keepStandbyWatch: false);
+
+    private void HideOverlayInternal(bool keepStandbyWatch)
     {
         _dragKeyTimer?.Stop();
         _updateTimer?.Stop();
+        if (!keepStandbyWatch)
+            _watchTimer?.Stop();
+
         if (_window is not null)
         {
-            _window.SetInteractive(false, dragBanner: false);
-            _window.Hide();
+            try
+            {
+                _window.SetInteractive(false, dragBanner: false);
+                _window.Close();
+            }
+            catch { }
+            _window = null;
         }
-        _fpsMonitor?.Dispose();
-        _fpsMonitor = null;
+        lock (_fpsLock)
+        {
+            _fpsMonitor?.Dispose();
+            _fpsMonitor = null;
+        }
+        _gpuTelemetry.ReleaseTransientResources();
+
+        if (keepStandbyWatch && _config.Current.OverlayEnabled && _config.Current.OverlayGameOnly && !IsDragUnlocked)
+            StartStandbyWatch();
+
+        MemoryHelper.TrimWorkingSet();
     }
 
     private void CheckModifierDragMode()
@@ -332,23 +444,37 @@ public sealed class MetricsOverlayService : IDisposable
         if (!isLight && !isDefault && !isFull && !isComplete && !isCustom)
             showFans = showChart = showPower = true;
 
-        var (fps, oneLowFps, ft, fgPid) = _fpsMonitor?.SampleForegroundFps()
-            ?? (null, null, null, EtwFpsMonitor.GetForegroundPid());
+        int? fps = null, oneLowFps = null;
+        double? ft = null;
+        int fgPid = EtwFpsMonitor.GetForegroundPid();
+        lock (_fpsLock)
+        {
+            if (_fpsMonitor is not null)
+                (fps, oneLowFps, ft, fgPid) = _fpsMonitor.SampleForegroundFps();
+        }
 
         if (fgPid != _lastPid)
         {
             _lastPid = fgPid;
             _lastFgDesktop = IsDesktopAppPid(fgPid);
+            _lastFgHas3D = !_lastFgDesktop && NativeProcessHelper.HasAnyModule(fgPid, OverlayGraphicsModules);
         }
 
         if (cfg.OverlayGameOnly && !IsDragUnlocked)
         {
-            bool looksLikeGame = _gameWatcher.ActiveRule is not null || (!_lastFgDesktop && (fps ?? 0) >= 6);
+            bool looksLikeGame = _gameWatcher.ActiveRule is not null || (!_lastFgDesktop && ((fps ?? 0) >= 6 || _lastFgHas3D));
             if (!looksLikeGame)
             {
+                _nonGameTicks++;
                 if (_window.IsVisible) _window.Hide();
+                if (_nonGameTicks >= 3)
+                {
+                    _nonGameTicks = 0;
+                    HideOverlayInternal(keepStandbyWatch: true);
+                }
                 return;
             }
+            _nonGameTicks = 0;
             if (!_window.IsVisible)
             {
                 _window.Show();
@@ -424,18 +550,11 @@ public sealed class MetricsOverlayService : IDisposable
         _window.UpdateMetrics(frame);
     }
 
-    private static bool IsDesktopAppPid(int pid)
+    private bool IsDesktopAppPid(int pid)
     {
         if (pid <= 4) return true;
-        try
-        {
-            using var p = Process.GetProcessById(pid);
-            return DesktopProcessNames.Contains(p.ProcessName);
-        }
-        catch
-        {
-            return false;
-        }
+        string? name = NativeProcessHelper.GetProcessNameByPid(pid, _procNameScratch);
+        return string.IsNullOrWhiteSpace(name) || DesktopProcessNames.Contains(name);
     }
 
     private static void RunOnUiThread(Action action)

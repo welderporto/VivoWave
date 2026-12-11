@@ -67,26 +67,35 @@
                                TextWrapping="Wrap"
                                FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" />
 
-                    <ListView x:Name="DiscoveredGamesList" MaxHeight="200" Margin="0,8,0,0" Visibility="Collapsed">
-                        <ListView.ItemTemplate>
+                    <ItemsControl x:Name="DiscoveredGamesList" Margin="0,10,0,0" Visibility="Collapsed">
+                        <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="110" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource VivoPrimaryTextBrush}" />
-                                        <TextBlock Text="{Binding ProcessName}" FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" />
-                                    </StackPanel>
-                                    <TextBlock Grid.Column="1" Text="{Binding Source}" VerticalAlignment="Center"
-                                               Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="0,0,10,0" />
-                                    <ui:Button Grid.Column="2" Content="Adicionar" Tag="{Binding}" Click="AddDiscovered_Click" />
-                                </Grid>
+                                <Border Style="{StaticResource VivoCardBorder}" Padding="12,9" Margin="0,0,0,6">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Background="#2638BDF8" CornerRadius="8" Width="32" Height="32" Margin="0,0,10,0" VerticalAlignment="Center">
+                                            <ui:SymbolIcon Symbol="Games24" Foreground="#38BDF8" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                                            <TextBlock Text="{Binding ProcessName}" FontSize="11.5" Foreground="{DynamicResource VivoSecondaryTextBrush}" />
+                                        </StackPanel>
+                                        <Border Grid.Column="2" Background="{DynamicResource VivoNavDockBrush}"
+                                                BorderBrush="{DynamicResource VivoSurfaceBorderBrush}"
+                                                BorderThickness="1" CornerRadius="10" Padding="8,2" VerticalAlignment="Center" Margin="0,0,10,0">
+                                            <TextBlock Text="{Binding Source}" FontSize="11.5" Foreground="{DynamicResource VivoSecondaryTextBrush}" />
+                                        </Border>
+                                        <ui:Button Grid.Column="3" Content="Adicionar" Appearance="Primary" Tag="{Binding}" Click="AddDiscovered_Click" />
+                                    </Grid>
+                                </Border>
                             </DataTemplate>
-                        </ListView.ItemTemplate>
-                    </ListView>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
             </Border>
 
@@ -110,7 +119,7 @@
                                 <TextBlock x:Name="OverlayTitleText" Text="Overlay de Métricas em Jogo (OSD)" FontSize="16" FontWeight="SemiBold"
                                            TextWrapping="Wrap" Foreground="{DynamicResource VivoPrimaryTextBrush}" />
                                 <TextBlock x:Name="OverlayDescText"
-                                           Text="Exibe FPS ao vivo, temperatura de CPU/GPU, RPM, potência, uso e mini-gráfico por cima do jogo sem injeção de DLL (compatível com anti-cheat)."
+                                           Text="Exibe FPS, temperatura, ventoinha e potência em tempo real sobre o jogo."
                                            FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" TextWrapping="Wrap" />
                             </StackPanel>
                         </Grid>
@@ -160,7 +169,8 @@
                         <CheckBox x:Name="OverlayGameOnlyCheck" Content="Exibir automaticamente apenas em jogos / apps 3D"
                                   VerticalAlignment="Center" Click="OverlayGameOnlyCheck_Click" Margin="0,0,14,0" />
                         <TextBlock x:Name="OverlayHotkeyHintText"
-                                   Text="Atalho: Ctrl+Shift+Alt+O • Arrastar em jogo: Ctrl+Shift+Alt + Mouse"
+                                   Text="Atalho: Ctrl+Shift+Alt+O"
+                                   ToolTip="Pressione Ctrl+Shift+Alt+O para ligar/desligar rapidamente. Segure Ctrl+Shift+Alt e arraste com o mouse durante o jogo."
                                    FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
                     </StackPanel>
 
@@ -202,16 +212,9 @@
                 </StackPanel>
             </Border>
 
-            <!-- Card: Adicionar Regra Manual -->
-            <Border Style="{StaticResource VivoCardBorder}" Margin="0,0,0,14">
+            <!-- Card: Adicionar Regra Manual (recolhido por padrão) -->
+            <ui:CardExpander x:Name="ManualRuleExpander" Header="Adicionar jogo ou aplicativo manualmente" IsExpanded="False" Margin="0,0,0,14">
                 <StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                        <Border Background="#2622C55E" CornerRadius="8" Width="32" Height="32" Margin="0,0,10,0">
-                            <ui:SymbolIcon Symbol="Games24" Foreground="#4ADE80" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <TextBlock Text="Adicionar Regra Personalizada" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"
-                                   Foreground="{DynamicResource VivoPrimaryTextBrush}" />
-                    </StackPanel>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="210" />
@@ -248,15 +251,15 @@
                             <ComboBoxItem Content="Melhor Desempenho" Tag="ded574b5-45a0-4f42-8737-46345c09c238" />
                         </ComboBox>
 
-                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Turbo / Limite (MHz):" VerticalAlignment="Center" Margin="0,4" />
+                        <TextBlock x:Name="GameBoostLabel" Grid.Row="4" Grid.Column="0" Text="Turbo do Processador:" VerticalAlignment="Center" Margin="0,4" />
                         <StackPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,4">
                             <ComboBox x:Name="GameBoostCombo" Width="220" Margin="0,0,8,0" SelectedIndex="2">
                                 <ComboBoxItem Content="Desativado (Mais frio)" Tag="0" />
                                 <ComboBoxItem Content="Habilitado" Tag="1" />
-                                <ComboBoxItem Content="Máximo (Agressivo)" Tag="2" />
-                                <ComboBoxItem Content="Equilibrado (Eficiente)" Tag="3" />
+                                <ComboBoxItem Content="Máximo" Tag="2" />
+                                <ComboBoxItem Content="Eficiente" Tag="3" />
                             </ComboBox>
-                            <ui:TextBox x:Name="GameFreqBox" Width="110" PlaceholderText="0 = máximo" Text="0" />
+                            <ui:TextBox x:Name="GameFreqBox" Width="110" PlaceholderText="0 = máximo" Text="0" Visibility="Collapsed" />
                         </StackPanel>
 
                         <CheckBox x:Name="GameEcoQoSCheck" Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2"
@@ -267,7 +270,7 @@
                     </Grid>
                     <ui:Button Content="Adicionar Regra" Appearance="Primary" Margin="0,12,0,0" Click="AddRule_Click" />
                 </StackPanel>
-            </Border>
+            </ui:CardExpander>
 
             <TextBlock Text="Regras Configuradas" FontSize="16" FontWeight="SemiBold"
                        Foreground="{DynamicResource VivoPrimaryTextBrush}" Margin="0,0,0,8" />
@@ -276,23 +279,29 @@
                            TextWrapping="Wrap"
                            Foreground="{DynamicResource VivoSecondaryTextBrush}" />
             </Border>
-            <ListView x:Name="RulesList" MinHeight="80" MaxHeight="260" Visibility="Collapsed">
-                <ListView.ItemTemplate>
+            <ItemsControl x:Name="RulesList" Visibility="Collapsed">
+                <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Grid Margin="2">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource VivoPrimaryTextBrush}" />
-                                <TextBlock Text="{Binding FriendlySummary}" FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" />
-                            </StackPanel>
-                            <ui:Button Grid.Column="1" Content="Remover" Tag="{Binding}" Click="RemoveRule_Click" />
-                        </Grid>
+                        <Border Style="{StaticResource VivoCardBorder}" Padding="12,10" Margin="0,0,0,7">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border Background="#2622C55E" CornerRadius="8" Width="34" Height="34" Margin="0,0,12,0" VerticalAlignment="Center">
+                                    <ui:SymbolIcon Symbol="Games24" Foreground="#4ADE80" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource VivoPrimaryTextBrush}" />
+                                    <TextBlock Text="{Binding FriendlySummary}" FontSize="12" Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="0,2,0,0" />
+                                </StackPanel>
+                                <ui:Button Grid.Column="2" Content="Remover" Tag="{Binding}" Click="RemoveRule_Click" />
+                            </Grid>
+                        </Border>
                     </DataTemplate>
-                </ListView.ItemTemplate>
-            </ListView>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
 
             <TextBlock x:Name="StatusText" Foreground="{DynamicResource VivoSecondaryTextBrush}" Margin="2,10,0,0" TextWrapping="Wrap" />
         </StackPanel>

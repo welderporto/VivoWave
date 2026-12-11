@@ -51,6 +51,10 @@ public sealed class AtkAcpiService
     private const uint DEVID_GPU_MUX_VIVO = 0x00090026;
 
     private readonly object _ioLock = new();
+    private readonly byte[] _dstsIn = new byte[12];
+    private readonly byte[] _dstsOut = new byte[16];
+    private readonly byte[] _devsIn = new byte[16];
+    private readonly byte[] _devsOut = new byte[16];
     private ThermalPolicyEndpoint _thermalEndpoint = ThermalPolicyEndpoint.Unknown;
     private bool? _gpuFanSupported;
     private bool? _midFanSupported;
@@ -116,19 +120,17 @@ public sealed class AtkAcpiService
 
             try
             {
-                byte[] inBuf = new byte[12];
-                BitConverter.GetBytes(METHOD_DSTS).CopyTo(inBuf, 0);
-                BitConverter.GetBytes((uint)4).CopyTo(inBuf, 4);
-                BitConverter.GetBytes(deviceId).CopyTo(inBuf, 8);
+                BitConverter.TryWriteBytes(_dstsIn.AsSpan(0, 4), METHOD_DSTS);
+                BitConverter.TryWriteBytes(_dstsIn.AsSpan(4, 4), (uint)4);
+                BitConverter.TryWriteBytes(_dstsIn.AsSpan(8, 4), deviceId);
 
-                byte[] outBuf = new byte[16];
-                if (!DeviceIoControl(h, IOCTL_ATKACPI, inBuf, (uint)inBuf.Length, outBuf, (uint)outBuf.Length, out _, IntPtr.Zero))
+                if (!DeviceIoControl(h, IOCTL_ATKACPI, _dstsIn, (uint)_dstsIn.Length, _dstsOut, (uint)_dstsOut.Length, out _, IntPtr.Zero))
                 {
                     win32Error = Marshal.GetLastWin32Error();
                     return false;
                 }
 
-                rawStatus = BitConverter.ToUInt32(outBuf, 0);
+                rawStatus = BitConverter.ToUInt32(_dstsOut, 0);
                 return true;
             }
             finally
@@ -155,20 +157,18 @@ public sealed class AtkAcpiService
 
             try
             {
-                byte[] inBuf = new byte[16];
-                BitConverter.GetBytes(METHOD_DEVS).CopyTo(inBuf, 0);
-                BitConverter.GetBytes((uint)8).CopyTo(inBuf, 4);
-                BitConverter.GetBytes(deviceId).CopyTo(inBuf, 8);
-                BitConverter.GetBytes(controlStatus).CopyTo(inBuf, 12);
+                BitConverter.TryWriteBytes(_devsIn.AsSpan(0, 4), METHOD_DEVS);
+                BitConverter.TryWriteBytes(_devsIn.AsSpan(4, 4), (uint)8);
+                BitConverter.TryWriteBytes(_devsIn.AsSpan(8, 4), deviceId);
+                BitConverter.TryWriteBytes(_devsIn.AsSpan(12, 4), controlStatus);
 
-                byte[] outBuf = new byte[16];
-                if (!DeviceIoControl(h, IOCTL_ATKACPI, inBuf, (uint)inBuf.Length, outBuf, (uint)outBuf.Length, out _, IntPtr.Zero))
+                if (!DeviceIoControl(h, IOCTL_ATKACPI, _devsIn, (uint)_devsIn.Length, _devsOut, (uint)_devsOut.Length, out _, IntPtr.Zero))
                 {
                     win32Error = Marshal.GetLastWin32Error();
                     return false;
                 }
 
-                resultCode = BitConverter.ToInt32(outBuf, 0);
+                resultCode = BitConverter.ToInt32(_devsOut, 0);
                 return resultCode == 1;
             }
             finally

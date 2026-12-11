@@ -2,15 +2,17 @@
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:svc="clr-namespace:VivoWave.Services"
                  Title="Bem-vindo ao VivoWave"
                  Width="760"
                  Height="560"
                  Foreground="{DynamicResource VivoPrimaryTextBrush}"
+                 Background="{DynamicResource VivoWindowBgBrush}"
                  ResizeMode="NoResize"
                  WindowStartupLocation="CenterScreen"
-                 Icon="pack://application:,,,/Assets/vivowave.ico"
+                 Icon="{x:Static svc:AppAssets.WindowIcon32}"
                  ExtendsContentIntoTitleBar="True"
-                 WindowBackdropType="Mica">
+                 WindowBackdropType="None">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -19,7 +21,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Grid.Row="0" Title="VivoWave — Guia Inicial" ShowMaximize="False" ShowMinimize="False" />
+        <ui:TitleBar Grid.Row="0" Title="VivoWave 1.1.0 — Guia Inicial" ShowMaximize="False" ShowMinimize="False" />
 
         <!-- Barra de progresso em 4 passos -->
         <Border Grid.Row="1" Margin="28,4,28,12" Padding="10"
@@ -48,7 +50,7 @@
             <!-- Passo 1: Boas-vindas -->
             <StackPanel x:Name="StepPanel1">
                 <StackPanel Orientation="Horizontal" Margin="0,4,0,14">
-                    <Image Source="pack://application:,,,/Assets/vivowave.png" Width="56" Height="56" RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,14,0" />
+                    <Image Source="{x:Static svc:AppAssets.Logo48}" Width="56" Height="56" RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,14,0" />
                     <StackPanel VerticalAlignment="Center">
                         <ui:TextBlock Text="Bem-vindo ao VivoWave" FontTypography="TitleLarge" />
                         <ui:TextBlock Text="Ajustes e monitoramento para notebooks ASUS compatíveis com MyASUS."
@@ -106,7 +108,7 @@
             <!-- Passo 2: Modo de Uso -->
             <StackPanel x:Name="StepPanel2" Visibility="Collapsed">
                 <ui:TextBlock Text="Modo de uso" FontTypography="Title" Margin="0,4,0,6" />
-                <ui:TextBlock Text="Você pode mudar de modo em Configurações."
+                <ui:TextBlock Text="Você pode mudar de modo na tela Início."
                               Appearance="Secondary" TextWrapping="Wrap" Margin="0,0,0,16" />
 
                 <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"

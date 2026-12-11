@@ -18,6 +18,13 @@ public partial class UpdatesPage : Page
     {
         InitializeComponent();
         Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        DriversItemsControl.ItemsSource = null;
+        _allItems.Clear();
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -95,7 +102,19 @@ public partial class UpdatesPage : Page
     private void ApplyDriversUi(AsusDriverCheckResult res)
     {
         _allItems = res.Items;
-        DriversSummaryText.Text = res.Summary;
+        int upToDateCount = _allItems.Count(x => x.Status == DriverUpdateStatus.UpToDate);
+        if (AppState.Instance.ShowTechnicalDetails || !res.Success)
+        {
+            DriversSummaryText.Text = res.Summary;
+        }
+        else if (res.UpdateCount > 0)
+        {
+            DriversSummaryText.Text = $"Encontramos {res.UpdateCount} pacote(s) com versão mais nova disponível.";
+        }
+        else
+        {
+            DriversSummaryText.Text = $"BIOS e drivers verificados estão em dia ({upToDateCount} em dia).";
+        }
 
         if (!res.Success)
         {
@@ -151,6 +170,17 @@ public partial class UpdatesPage : Page
                 x.Title.Contains(q, StringComparison.OrdinalIgnoreCase) ||
                 x.FriendlyCategory.Contains(q, StringComparison.OrdinalIgnoreCase) ||
                 x.PurposeDescription.Contains(q, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (_activeFilter == "All")
+        {
+            filtered = filtered.OrderBy(x => x.Status switch
+            {
+                DriverUpdateStatus.UpdateAvailable => 0,
+                DriverUpdateStatus.UpToDate => 1,
+                DriverUpdateStatus.UnknownLocal => 2,
+                _ => 3
+            });
         }
 
         var list = filtered.ToList();
